@@ -53,7 +53,7 @@ ShellRoot {
     // Recreated when the setting changes: IdleMonitor does not pick up later
     // changes of enabled/timeout reliably.
     Instantiator {
-        model: Config.lockOn && Config.opt.idleLock > 0 ? [Config.opt.idleLock] : []
+        model: Config.lockOn && Config.opt.idleLock > 0 && Quickshell.env("USER") !== "liveuser" ? [Config.opt.idleLock] : []
         delegate: IdleMonitor {
             required property int modelData
             timeout: modelData * 60
