@@ -337,6 +337,7 @@ FocusScope {
 
         Row {
             id: dots
+            HoverHandler { cursorShape: Qt.IBeamCursor }
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 14
             Repeater {

@@ -72,6 +72,11 @@ Singleton {
         // the editor shows true colors
         l += 'hl.window_rule({ name = "canvas-editor", match = { class = "org.quickshell", title = "(Edit screenshot|Screenshot bearbeiten)" }, opaque = true, opacity = "1 override 1 override" })\n'
         l += 'hl.layer_rule({ name = "canvas-dock-blur", match = { namespace = "canvas-(dock|toasts)" }, blur = true, ignore_alpha = 0.2 })\n'
+        // Canvas windows open on the main display, not where the mouse is
+        if (Displays.mainName !== "") {
+            const names = [Lang.en, Lang.de].map(t => [t.settingsTitle, t.welcomeTitle, t.newsTitle].join("|")).join("|")
+            l += 'hl.window_rule({ name = "canvas-main-display", match = { class = "org.quickshell", title = "(Canvas Store|' + names + ')" }, monitor = "' + Displays.mainName + '" })\n'
+        }
         for (const t of touchpads) l += 'hl.device({ name = "' + t + '", sensitivity = ' + o.touchpadSpeed.toFixed(2) + " })\n"
         return l
     }
@@ -139,6 +144,11 @@ Singleton {
         function onBaseChanged() { root.save() }
         function onAccentChanged() { root.save() }
         function onAccent2Changed() { root.save() }
+    }
+
+    Connections {
+        target: Displays
+        function onMainNameChanged() { root.save() }
     }
 
     Connections {

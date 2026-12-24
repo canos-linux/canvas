@@ -34,6 +34,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 TextEdit {
                     id: edit
+                    HoverHandler { cursorShape: Qt.IBeamCursor }
                     width: flick.width
                     height: Math.max(implicitHeight, 80)
                     color: Theme.text

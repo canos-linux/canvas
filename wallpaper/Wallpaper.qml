@@ -25,15 +25,39 @@ PanelWindow {
         right: true
     }
 
+    property string comingDir: ""  // the theme in the circle
+
     function change() {
-        if (dir === shownDir) return
-        reveal.stop()
+        // a circle on its way is finished first, settle() then calls again for the newest theme
+        if (comingDir !== "" && (reveal.running || comingDir === shownDir)) return
+        drop()
+        if (dir === shownDir || dir === "") return
         if (shownDir === "" || !circle || !visible) {
-            coming.source = ""
             shownDir = dir
-        } else if (dir !== "") {
-            coming.source = "file://" + dir + "/lock.png"
-            if (coming.status === Image.Ready) reveal.start()
+            return
+        }
+        comingDir = dir
+        coming.source = "file://" + dir + "/lock.png"
+        open()
+    }
+    function open() {
+        if (coming.status === Image.Ready && comingDir !== "" && comingDir !== shownDir && !reveal.running) reveal.start()
+    }
+    // the picture may come out of the cache at once, without a status change: the timer runs in any case
+    function shown() {
+        shownDir = comingDir
+        coverOff.restart()
+    }
+    function drop() {
+        coming.source = ""
+        comingDir = ""
+        circleFx.radius = 0
+    }
+    // the picture below is painted: the circle on top can go
+    function settle() {
+        if (!reveal.running && comingDir !== "" && comingDir === shownDir && base.status !== Image.Loading) {
+            drop()
+            change()
         }
     }
     onDirChanged: Qt.callLater(change)
@@ -52,8 +76,7 @@ PanelWindow {
             fillMode: Image.PreserveAspectCrop
             retainWhileLoading: true
             asynchronous: true
-            // new picture is painted: the circle on top can go
-            onStatusChanged: if (status === Image.Ready && !reveal.running) coverOff.restart()
+            onStatusChanged: if (status !== Image.Loading) coverOff.restart()
         }
 
         Video {
@@ -84,7 +107,7 @@ PanelWindow {
     Timer {
         id: coverOff
         interval: 80
-        onTriggered: if (!reveal.running && wall.shownDir === wall.dir) coming.source = ""
+        onTriggered: wall.settle()
     }
 
     // theme change: the new picture opens as a circle out of the island
@@ -95,8 +118,8 @@ PanelWindow {
         asynchronous: true
         visible: false
         onStatusChanged: {
-            if (status === Image.Ready && wall.dir !== wall.shownDir) reveal.start()
-            else if (status === Image.Error) wall.shownDir = wall.dir
+            if (status === Image.Ready) wall.open()
+            else if (status === Image.Error) wall.shown()
         }
     }
     ShaderEffect {
@@ -119,11 +142,12 @@ PanelWindow {
                 target: circleFx
                 property: "radius"
                 from: 0
-                to: Math.hypot(wall.width / 2, wall.height) + 80
+                // the glow reaches 5 * soft inwards, it has to leave the corners too
+                to: Math.hypot(wall.width / 2, wall.height) + circleFx.soft * 5
                 duration: Theme.dur(1100)
                 easing.type: Easing.InOutCubic
             }
-            ScriptAction { script: wall.shownDir = wall.dir }
+            ScriptAction { script: wall.shown() }
         }
     }
 }

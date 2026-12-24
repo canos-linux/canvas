@@ -290,6 +290,7 @@ ShellRoot {
 
             Rectangle {
                 id: field
+                HoverHandler { cursorShape: Qt.IBeamCursor }
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 340
                 height: 52
@@ -377,6 +378,7 @@ ShellRoot {
                         id: goArea
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: root.login()
                     }
                 }

@@ -5,6 +5,7 @@ Text {
     id: icon
     property int size: 19
     property bool hoverable: true
+    property alias cursorShape: area.cursorShape
     signal clicked()
     color: Theme.text
     font.family: Theme.iconFont

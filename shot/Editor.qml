@@ -270,6 +270,7 @@ LazyLoader {
                     Mark { s: win.cur && win.cur.tool !== "crop" ? win.cur : null }
                     TextInput {
                         id: typing
+                        HoverHandler { cursorShape: Qt.IBeamCursor }
                         visible: false
                         color: win.ink
                         font.family: Theme.font

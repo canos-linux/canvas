@@ -17,6 +17,8 @@ Rectangle {
     border.color: input.activeFocus ? Theme.accent : "transparent"
     Behavior on border.color { ColorAnimation { duration: Theme.dur(180) } }
 
+    HoverHandler { cursorShape: Qt.IBeamCursor }
+
     function focusInput() { input.forceActiveFocus() }
 
     TextInput {
@@ -55,6 +57,7 @@ Rectangle {
         text: field.reveal ? "󰈉" : "󰈈"
         size: 18
         color: field.reveal ? Theme.accent : Theme.subtext
+        cursorShape: Qt.PointingHandCursor
         onClicked: field.reveal = !field.reveal
     }
 }

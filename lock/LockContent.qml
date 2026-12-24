@@ -249,4 +249,10 @@ Item {
         anchors.fill: parent
         onClicked: input.forceActiveFocus()
     }
+    MouseArea {
+        anchors.fill: pill
+        z: 11
+        cursorShape: Qt.IBeamCursor
+        onClicked: input.forceActiveFocus()
+    }
 }

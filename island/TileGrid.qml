@@ -25,17 +25,19 @@ Column {
                 required property string modelData
                 readonly property int at: Tiles.shown.indexOf(modelData)
                 readonly property var t: Tiles.all.find(x => x.id === modelData)
-                readonly property real homeX: (at % 3) * (grid.cell + 10)
-                readonly property real homeY: Math.floor(at / 3) * 74
+                // the place in the grid is animated, not the pixels: a new width moves nothing
+                readonly property int spot: at === -1 ? Tiles.shown.length : at
+                property real col: spot % 3
+                property real row: Math.floor(spot / 3)
                 visible: at !== -1
                 width: grid.cell
                 height: 64
-                x: homeX
-                y: homeY
+                x: col * (grid.cell + 10)
+                y: row * 74
                 z: drag.held ? 5 : 1
                 scale: drag.held ? 1.06 : 1
-                Behavior on x { enabled: !drag.held; NumberAnimation { duration: Theme.dur(260); easing.type: Easing.OutCubic } }
-                Behavior on y { enabled: !drag.held; NumberAnimation { duration: Theme.dur(260); easing.type: Easing.OutCubic } }
+                Behavior on col { enabled: grid.edit && !drag.held; NumberAnimation { duration: Theme.dur(260); easing.type: Easing.OutCubic } }
+                Behavior on row { enabled: grid.edit && !drag.held; NumberAnimation { duration: Theme.dur(260); easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: Theme.dur(160) } }
 
                 Tile {
@@ -77,10 +79,16 @@ Column {
                         if (to !== slot.at) Tiles.move(slot.modelData, to)
                     }
                     preventStealing: true
+                    // glides from where it was dropped to its place
                     function drop() {
+                        if (!held) return
+                        slot.col = slot.x / (grid.cell + 10)
+                        slot.row = slot.y / 74
+                        slot.x = Qt.binding(() => slot.col * (grid.cell + 10))
+                        slot.y = Qt.binding(() => slot.row * 74)
                         held = false
-                        slot.x = Qt.binding(() => slot.homeX)
-                        slot.y = Qt.binding(() => slot.homeY)
+                        slot.col = Qt.binding(() => slot.spot % 3)
+                        slot.row = Qt.binding(() => Math.floor(slot.spot / 3))
                     }
                     onReleased: drop()
                     onCanceled: drop()
