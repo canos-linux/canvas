@@ -135,7 +135,7 @@ LazyLoader {
                 visible: Store.error !== ""
                 text: Store.error
                 size: 12
-                color: "#ff7a7a"
+                color: Theme.bad
                 elide: Text.ElideRight
             }
             PillButton {

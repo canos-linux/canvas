@@ -15,11 +15,11 @@ Item {
         anchors.top: parent.top
         anchors.margins: 36
         spacing: 12
-        Icon { anchors.verticalCenter: parent.verticalCenter; text: Weather.icon; size: 34; color: Theme.accent; hoverable: false }
+        Icon { anchors.verticalCenter: parent.verticalCenter; text: Weather.icon; size: 34; color: Theme.wallAccent; hoverable: false }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Txt { text: Math.round(Weather.temp) + "°  " + Weather.label; size: 17; weight: Font.DemiBold }
-            Txt { text: Weather.place; size: 12; color: Theme.subtext }
+            Txt { text: Math.round(Weather.temp) + "°  " + Weather.label; size: 17; weight: Font.DemiBold; color: Theme.onWall }
+            Txt { text: Weather.place; size: 12; color: Theme.alpha(Theme.onWall, 0.75) }
         }
     }
 
@@ -102,7 +102,7 @@ Item {
             anchors.right: parent.right
             text: "+" + (Notifs.history.length - 3)
             size: 12
-            color: Theme.subtext
+            color: Theme.alpha(Theme.onWall, 0.75)
         }
     }
 }

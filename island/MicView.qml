@@ -12,7 +12,7 @@ Item {
             text: Audio.micIcon
             size: 20
             hoverable: false
-            color: Audio.micMuted ? "#ff8a8a" : Theme.accent
+            color: Audio.micMuted ? Theme.bad : Theme.accent
         }
         Txt {
             anchors.verticalCenter: parent.verticalCenter

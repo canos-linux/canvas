@@ -8,8 +8,13 @@ The desktop of **[CanOS](https://canos-linux.github.io/)** – a shell for Hyprl
 
 - **Living Island** – clock, music, volume, brightness, battery, workspaces and notifications in one island that grows when something happens
 - **Control Center** – Wi-Fi, Bluetooth, audio devices and app volume, night light, power profiles, system rings
-- **Notifications** – grouped by app, actions, inline replies, images, do not disturb
-- **Settings** – look, island, displays (resolution, refresh rate, scale, arrange), touchpad, mouse, keyboard layouts, default apps, account, date & time, updates, system info
+- **Notifications** – stacked by app, actions, inline replies, images, remind later, mute per app, do not disturb
+- **Looks** – light and dark mode, window styles, five animation styles, island as pill, notch or bar, four lock screen clocks
+- **Dock** – pinned and open apps at the bottom, left or right, optional
+- **Overview** – windows zoom in, drag them between workspaces, search and close (Super + Tab)
+- **Screenshot tools** – editor with arrow, pen, text, pixelate and crop, copy text from the screen, color picker
+- **Widgets** – clock, weather, system, calendar, music, notes, to-do, photo, batteries, countdown
+- **Settings** with search – look, island, displays (resolution, refresh rate, scale, arrange), touchpad, mouse, keyboard layouts, default apps, account, date & time, updates, system info
 - App launcher that also finds actions and settings, theme switcher (Super + T), power menu, area screenshots, clipboard history
 - Keyboard shortcuts: overview with Super + F1, change them or add your own commands in Settings
 - Power saving: display off, automatic sleep on battery, laptop lid
@@ -26,7 +31,7 @@ The desktop of **[CanOS](https://canos-linux.github.io/)** – a shell for Hyprl
 bin/canvas start
 ```
 
-Needs Hyprland ≥ 0.57 (Lua config), Quickshell, NetworkManager, BlueZ, PipeWire, UPower, power-profiles-daemon and hyprsunset. On CanOS everything is preinstalled.
+Needs Hyprland ≥ 0.57 (Lua config), Quickshell, NetworkManager, BlueZ, PipeWire, UPower, power-profiles-daemon, hyprsunset, ImageMagick and Tesseract. On CanOS everything is preinstalled.
 
 ## Commands
 
@@ -41,7 +46,10 @@ Needs Hyprland ≥ 0.57 (Lua config), Quickshell, NetworkManager, BlueZ, PipeWir
 | Super + V | `canvas clipboard` |
 | Super + L | `canvas lock` |
 | Super + F1 | `canvas shortcuts` |
+| Super + Tab | `canvas overview` |
 | Print | `canvas screenshot` |
+| Super + Shift + T | `canvas text` (copy text from the screen) |
+| Super + Shift + C | `canvas color` (color picker) |
 
 ## License
 

@@ -9,6 +9,27 @@ Item {
     default property alias control: holder.data
     width: parent ? parent.width : 400
     height: 66
+    // found with the search: scroll there and light up for a moment
+    readonly property bool hit: visible && title !== "" && title === IslandState.settingsFocus
+    onHitChanged: if (hit) spot.restart()
+    Component.onCompleted: if (hit) spot.restart()
+    Rectangle {
+        id: glowBox
+        anchors.fill: parent
+        anchors.leftMargin: -14
+        anchors.rightMargin: -14
+        radius: 16
+        color: Theme.accent
+        opacity: 0
+    }
+    SequentialAnimation {
+        id: spot
+        PauseAnimation { duration: 60 }
+        ScriptAction { script: { IslandState.settingsFocus = ""; IslandState.settingsSpot(row) } }
+        NumberAnimation { target: glowBox; property: "opacity"; to: 0.28; duration: 220 }
+        PauseAnimation { duration: 700 }
+        NumberAnimation { target: glowBox; property: "opacity"; to: 0; duration: 700 }
+    }
 
     Column {
         anchors.left: parent.left
@@ -17,6 +38,8 @@ Item {
         anchors.rightMargin: 16
         spacing: 2
         Txt {
+            width: parent.width
+            elide: Text.ElideRight
             text: row.title
             size: 15
             weight: Font.DemiBold

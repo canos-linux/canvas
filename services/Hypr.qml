@@ -12,6 +12,7 @@ Singleton {
     property string layoutCode: ""
     property string focusedMonitor: ""
     property var busy: ({})
+    property var filled: ({})     // displays whose workspace has windows (dock)
     property int last: -1
     signal switched()
     signal windowsChanged()
@@ -46,14 +47,16 @@ Singleton {
                 const spaces = JSON.parse(parts[1])
                 root.occupied = spaces.filter(w => w.id > 0 && w.windows > 0).map(w => w.id)
                 const monitors = JSON.parse(parts[2])
-                const map = {}
+                const map = {}, full = {}
                 for (const m of monitors) {
                     if (m.focused) root.focusedMonitor = m.name
                     const ws = spaces.find(w => w.id === m.activeWorkspace.id)
+                    full[m.name] = (ws && ws.windows > 0) || false
                     // video wallpaper only pauses behind a fullscreen window
                     map[m.name] = (ws && ws.hasfullscreen === true) || false
                 }
                 root.busy = map
+                if (JSON.stringify(full) !== JSON.stringify(root.filled)) root.filled = full
             }
         }
     }

@@ -15,7 +15,7 @@ ListView {
     spacing: 6
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    model: Notifs.sorted
+    model: Notifs.stacked
 
     delegate: Column {
         id: d
@@ -24,8 +24,11 @@ ListView {
         readonly property var e: modelData
         readonly property bool head: index === 0 || list.model[index - 1].app !== e.app
         readonly property string icon: Notifs.iconSource(e.icon)
+        readonly property int more: head ? Notifs.countOf(e.app) - 1 : 0
+        property bool waiting: false     // choosing when to be reminded
         width: list.width
         spacing: 4
+        bottomPadding: d.more > 0 && !Notifs.opened[d.e.app] ? 8 : 0
 
         Item {
             visible: d.head
@@ -40,23 +43,49 @@ ListView {
                 weight: Font.DemiBold
                 color: Theme.subtext
             }
-            Icon {
+            Row {
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                text: "󰅖"
-                size: 14
-                color: Theme.subtext
-                onClicked: Notifs.clearApp(d.e.app)
+                spacing: 12
+                Txt {
+                    visible: d.more > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Notifs.opened[d.e.app] ? Lang.t.notifLess : "+" + d.more
+                    size: 12
+                    weight: Font.DemiBold
+                    color: Theme.accent
+                    TapHandler { onTapped: Notifs.toggleApp(d.e.app) }
+                }
+                Icon {
+                    visible: d.e.app !== "Canvas" && d.e.app !== "CanOS"
+                    text: Notifs.modeOf(d.e.app) === "quiet" ? "󰂛" : "󰂚"
+                    size: 14
+                    color: Notifs.modeOf(d.e.app) === "quiet" ? Theme.accent : Theme.subtext
+                    onClicked: Notifs.setMode(d.e.app, Notifs.modeOf(d.e.app) === "quiet" ? "on" : "quiet")
+                }
+                Icon {
+                    text: "󰅖"
+                    size: 14
+                    color: Theme.subtext
+                    onClicked: Notifs.clearApp(d.e.app)
+                }
             }
         }
 
+        Item {
+            z: -1
+            width: parent.width
+            height: 0
+            visible: d.more > 0 && !Notifs.opened[d.e.app]
+            Rectangle { x: 14; y: card.height - 12; width: parent.width - 28; height: 20; radius: 14; color: Theme.alpha(Theme.surfaceHigh, 0.6) }
+        }
         Rectangle {
             id: card
             width: parent.width
             height: inner.implicitHeight + 20
             radius: 16
-            color: d.e.urgent ? Theme.alpha("#ff6b6b", 0.18) : hov.hovered ? Theme.surfaceHigh : Theme.card
+            color: d.e.urgent ? Theme.alpha(Theme.bad, 0.18) : hov.hovered ? Theme.surfaceHigh : Theme.card
             opacity: 1 - Math.min(0.85, Math.abs(x) / width)
             Behavior on x { enabled: !drag.active; NumberAnimation { duration: Theme.dur(220); easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Theme.dur(180) } }
@@ -109,7 +138,7 @@ ListView {
                     }
 
                     Column {
-                        width: parent.width - 34 - (thumb.visible ? 52 : 0) - (close.visible ? 22 : 0)
+                        width: parent.width - 34 - (thumb.visible ? 52 : 0) - (close.visible ? 48 : 0)
                         Txt {
                             width: parent.width
                             text: d.e.title
@@ -151,12 +180,34 @@ ListView {
                     }
 
                     Icon {
+                        visible: hov.hovered
+                        text: "󰔟"
+                        size: 14
+                        color: d.waiting ? Theme.accent : Theme.subtext
+                        onClicked: d.waiting = !d.waiting
+                    }
+                    Icon {
                         id: close
                         visible: hov.hovered
                         text: "󰅖"
                         size: 14
                         color: Theme.subtext
                         onClicked: Notifs.remove(d.e.uid)
+                    }
+                }
+
+                Row {
+                    visible: d.waiting
+                    spacing: 6
+                    Pill { implicitHeight: 28; icon: "󰔟"; text: "15 min"; onClicked: Notifs.snooze(d.e, Date.now() + 900000) }
+                    Pill { implicitHeight: 28; text: "1 h"; onClicked: Notifs.snooze(d.e, Date.now() + 3600000) }
+                    Pill {
+                        implicitHeight: 28
+                        text: Lang.t.notifTomorrow
+                        onClicked: {
+                            const t = new Date()
+                            Notifs.snooze(d.e, new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 9).getTime())
+                        }
                     }
                 }
 

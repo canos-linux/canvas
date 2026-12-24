@@ -159,8 +159,11 @@ ShellRoot {
         Item {
         anchors.fill: parent
         visible: win.isMain
-        opacity: visible ? 1 : 0
+        // login: everything melts into the color the desktop starts with
+        opacity: visible && root.status !== "launch" ? 1 : 0
+        scale: root.status === "launch" ? 1.04 : 1
         Behavior on opacity { NumberAnimation { duration: 300 } }
+        Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.InCubic } }
 
         Connections {
             target: root

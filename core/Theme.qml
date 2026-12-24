@@ -16,7 +16,22 @@ Singleton {
     property string font: "Google Sans Flex"
     property string iconFont: "Iosevka Nerd Font Propo"
 
-    property real speed: Config.opt.animations === "off" ? 0 : Config.opt.animations === "fast" ? 0.6 : 1
+    // light mode: Settings, the tile, or by time of day
+    readonly property bool light: Config.opt.colorMode === "light" || Config.opt.colorMode === "auto" && dayTime
+    readonly property bool dayTime: hourClock.hours >= 7 && hourClock.hours < 19
+    SystemClock { id: hourClock; precision: SystemClock.Hours }
+    // errors and warnings; on the wallpaper (which stays the same) text is always bright
+    readonly property color bad: light ? "#c03a3a" : "#ff7a7a"
+    property color onWall: "#f1ecf5"
+    property color wallAccent: accent
+    property color night: "#0f0d12"
+    property var palette: null
+    onLightChanged: usePalette()
+
+    // animations: tempo 0.5 (calm) … 2 (quick); "fast" is from older versions
+    readonly property real tempo: Config.opt.animations === "fast" ? 1.7 : Math.max(0.3, Config.opt.animSpeed)
+    property real speed: Config.opt.animations === "off" ? 0 : 1 / tempo
+    readonly property int spring: Config.opt.animStyle === "bouncy" ? Easing.OutBack : Config.opt.animStyle === "snappy" ? Easing.OutExpo : Easing.OutCubic
     property color panel: Config.opt.glass ? alpha(base, Config.opt.glassOpacity) : base
     property color card: Config.opt.glass ? alpha(surface, 0.55) : surface
 
@@ -42,7 +57,7 @@ Singleton {
     }
     Process {
         id: loginWriter
-        command: ["sh", "-c", "[ -w /var/lib/canos ] && [ -f \"$1/lock.png\" ] || exit 0; umask 002; cp \"$1/lock.png\" /var/lib/canos/login.png.tmp && mv -f /var/lib/canos/login.png.tmp /var/lib/canos/login.png; printf '%s' \"$2\" > /var/lib/canos/login-accent", "sh", CurrentTheme.dir, String(root.accent)]
+        command: ["sh", "-c", "[ -w /var/lib/canos ] && [ -f \"$1/lock.png\" ] || exit 0; umask 002; cp \"$1/lock.png\" /var/lib/canos/login.png.tmp && mv -f /var/lib/canos/login.png.tmp /var/lib/canos/login.png; printf '%s' \"$2\" > /var/lib/canos/login-accent", "sh", CurrentTheme.dir, String(root.wallAccent)]
     }
     onAccentChanged: loginCopy.restart()
 
@@ -52,6 +67,40 @@ Singleton {
 
     function dur(ms) {
         return Math.round(ms * speed)
+    }
+
+    function usePalette() {
+        if (!palette) return
+        const m = light ? "light" : "dark"
+        const g = k => palette[k][m].color
+        applyColors({
+            base: g(light ? "surface" : "surface_container_lowest"),
+            surface: g("surface_container"),
+            surfaceHigh: g(light ? "surface_container_highest" : "surface_container_high"),
+            text: g("on_surface"),
+            subtext: g("on_surface_variant"),
+            accent: g("primary"),
+            accent2: g("secondary")
+        })
+        wallAccent = palette.primary.dark.color
+        onWall = palette.on_surface.dark.color
+        night = palette.surface_container_lowest.dark.color
+        loginCopy.restart()
+    }
+
+    // apps follow (GTK, Firefox, Qt through the portal)
+    Timer {
+        interval: 2500
+        running: true
+        onTriggered: root.syncApps()
+    }
+    Connections {
+        target: root
+        function onLightChanged() { root.syncApps() }
+    }
+    function syncApps() {
+        if (Edition.priv) return
+        Quickshell.execDetached(["sh", "-c", "gsettings set org.gnome.desktop.interface color-scheme \"prefer-$1\"; case \"$(gsettings get org.gnome.desktop.interface gtk-theme)\" in *Adwaita*) [ \"$1\" = dark ] && t=Adwaita-dark || t=Adwaita; gsettings set org.gnome.desktop.interface gtk-theme \"$t\";; esac", "sh", light ? "light" : "dark"])
     }
 
     function applyColors(c) {
@@ -70,17 +119,8 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const c = JSON.parse(text).colors
-                    const g = k => c[k].dark.color
-                    root.applyColors({
-                        base: g("surface_container_lowest"),
-                        surface: g("surface_container"),
-                        surfaceHigh: g("surface_container_high"),
-                        text: g("on_surface"),
-                        subtext: g("on_surface_variant"),
-                        accent: g("primary"),
-                        accent2: g("secondary")
-                    })
+                    root.palette = JSON.parse(text).colors
+                    root.usePalette()
                 } catch (e) {}
             }
         }

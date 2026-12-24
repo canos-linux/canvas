@@ -11,7 +11,10 @@ Item {
     id: center
     property var win
     // fewer visible notifications on small screens so the bottom row always fits
-    readonly property int notifRows: win && win.screen ? Math.max(1, Math.min(3, Math.floor((Math.min(900, win.screen.height - 60) - 640) / 74))) : 3
+    readonly property int notifRows: win && win.screen ? Math.max(1, Math.min(3, Math.floor((Math.min(900, win.screen.height - 60) - 640) / 74) - Math.max(0, Math.ceil(Tiles.shown.length / 3) - 2))) : 3
+    property bool edit: false
+    readonly property bool open: win ? win.expanded : false
+    onOpenChanged: if (!open) edit = false
 
     SystemClock {
         id: clock
@@ -83,6 +86,14 @@ Item {
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
+                    text: center.edit ? "󰄬" : "󰏫"
+                    size: 19
+                    color: center.edit ? Theme.accent : Theme.subtext
+                    onClicked: center.edit = !center.edit
+                }
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
                     text: "󰒓"
                     size: 20
                     color: Theme.accent
@@ -97,63 +108,7 @@ Item {
             }
         }
 
-        Row {
-            width: parent.width
-            spacing: 10
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: Net.icon
-                title: Lang.t.wifi
-                sub: Net.label
-                active: Net.connected
-                onClicked: IslandState.overlay = "wifi"
-            }
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: Bt.icon
-                title: "Bluetooth"
-                sub: Bt.label
-                active: Bt.powered
-                onClicked: IslandState.overlay = "bt"
-            }
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: "󰌌"
-                title: Lang.t.keyboard
-                sub: Hypr.layout
-                active: true
-                onClicked: Hypr.nextLayout()
-            }
-        }
-
-        Row {
-            width: parent.width
-            spacing: 10
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: Night.active ? "󰖔" : "󰖙"
-                title: Lang.t.nightLight
-                sub: Night.label
-                active: Night.mode !== "off"
-                onClicked: Night.cycle()
-            }
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: Power.profileIcon
-                title: Lang.t.energy
-                sub: Power.profile === PowerProfile.PowerSaver ? Lang.t.profSaver : Power.profile === PowerProfile.Performance ? Lang.t.profPerf : Lang.t.profBalanced
-                active: Power.profile !== PowerProfile.Balanced
-                onClicked: Power.cycleProfile()
-            }
-            Tile {
-                width: (parent.width - 20) / 3
-                icon: Audio.micIcon
-                title: Lang.t.audioInput
-                sub: Audio.source === null ? "–" : Audio.micMuted ? Lang.t.off : Lang.t.on
-                active: Audio.source !== null && !Audio.micMuted
-                onClicked: Audio.toggleMic()
-            }
-        }
+        TileGrid { edit: center.edit; win: center.win }
 
         Row {
             width: parent.width
@@ -213,7 +168,7 @@ Item {
         }
 
         Rectangle {
-            visible: Media.player !== null
+            visible: Media.player !== null && !center.edit
             width: parent.width
             height: 70
             radius: 22
@@ -273,7 +228,7 @@ Item {
         }
 
         Column {
-            visible: Notifs.history.length > 0
+            visible: Notifs.history.length > 0 && !center.edit
             width: parent.width
             spacing: 8
 
@@ -317,7 +272,7 @@ Item {
                     label: "Temp"
                     value: (Sys.temp - 30) / 60
                     text: Math.round(Sys.temp) + "°"
-                    tint: Sys.temp > 80 ? "#ff6b6b" : Theme.accent
+                    tint: Sys.temp > 80 ? Theme.bad : Theme.accent
                 }
             }
 

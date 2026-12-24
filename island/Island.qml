@@ -12,6 +12,11 @@ PanelWindow {
     property string overlay: focusedScreen ? IslandState.overlay : ""
     property string mode: overlay !== "" ? overlay : expanded ? "center" : IslandState.temp !== "" ? IslandState.temp : Recorder.active ? "rec" : IslandState.timerLeft > 0 ? "timer" : Media.recent && Media.player ? (hovered ? "musicbig" : "music") : "idle"
     property bool hidden: Gaming.hidesIsland && (mode === "idle" || mode === "music" || mode === "timer" || mode === "game")
+    readonly property string look: Config.opt.islandStyle
+    readonly property real k: Config.opt.islandScale
+    readonly property var small: ["idle", "music", "rec", "timer", "game", "volume", "brightness", "ws", "notif", "mic", "color", "charge", "btdev"]
+    readonly property bool compact: small.indexOf(mode) !== -1
+    readonly property real barH: Math.round(38 * k)
     property var sizes: ({
         idle: [hovered && Config.opt.hoverDate ? 250 : 130, 38],
         music: [400, 50],
@@ -35,6 +40,7 @@ PanelWindow {
         btdev: [380, 72],
         audio: [480, IslandState.panelHeight],
         mic: [270, 44],
+        color: [330, 46],
         charge: [300, 52],
         polkit: [460, 236]
     })
@@ -45,9 +51,12 @@ PanelWindow {
         right: true
     }
     implicitHeight: Math.max(640, Math.min(900, screen.height - 60))
-    exclusiveZone: 54
+    exclusiveZone: look === "bar" ? barH : look === "notch" ? barH + 6 : barH + 16
     color: "transparent"
-    property Region islandRegion: Region { item: island }
+    property Region islandRegion: Region {
+        item: island
+        Region { item: win.look === "bar" ? bar : null }
+    }
     property Region noRegion: Region {}
     mask: hidden ? noRegion : islandRegion
     WlrLayershell.namespace: "canvas"
@@ -66,30 +75,74 @@ PanelWindow {
     component View: Item {
         id: view
         property bool on: false
-        anchors.fill: parent
+        // small states grow with the island size, big panels keep theirs
+        readonly property real f: win.compact ? win.k : 1
+        width: parent.width / f
+        height: parent.height / f
+        x: (parent.width - width) / 2
+        y: (parent.height - height) / 2
         opacity: on ? 1 : 0
-        scale: on ? 1 : 0.9
+        scale: f * (on ? 1 : 0.9)
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur(view.on ? 320 : 150); easing.type: Easing.InOutQuad } }
-        Behavior on scale { NumberAnimation { duration: Theme.dur(420); easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: Theme.dur(420); easing.type: Theme.spring } }
     }
+
+    // login and unlock: the island drops in from the top
+    property real drop: IslandState.desktopIn ? 0 : 1
+    Behavior on drop { enabled: IslandState.desktopIn; NumberAnimation { duration: Theme.dur(700); easing.type: Theme.spring; easing.overshoot: 1.3 } }
+
+    BarView {
+        id: bar
+        visible: win.look === "bar" && !win.hidden
+        win: win
+        k: win.k
+        width: parent.width
+        height: win.barH
+        y: -win.barH * win.drop
+    }
+
+    // notch: small round corners towards the edge
+    component Ear: Canvas {
+        property bool mirror: false
+        width: 14
+        height: 14
+        y: island.y
+        visible: win.look === "notch" && island.opacity > 0
+        property color ink: Theme.panel
+        onInkChanged: requestPaint()
+        onPaint: {
+            const c = getContext("2d")
+            c.reset()
+            c.fillStyle = ink
+            c.beginPath()
+            if (mirror) { c.moveTo(0, 0); c.lineTo(14, 0); c.arc(14, 14, 14, -Math.PI / 2, Math.PI, true) }
+            else { c.moveTo(14, 0); c.lineTo(0, 0); c.arc(0, 14, 14, -Math.PI / 2, 0, false) }
+            c.closePath()
+            c.fill()
+        }
+    }
+    Ear { x: island.x - 14 }
+    Ear { x: island.x + island.width; mirror: true }
 
     Rectangle {
         id: island
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 8
-        width: win.sizes[win.mode][0]
-        height: win.sizes[win.mode][1]
+        y: (win.look === "pill" ? 8 : win.look === "bar" && win.mode !== "idle" ? 5 : 0) - win.drop * 80
+        width: Math.min(win.width - 16, win.sizes[win.mode][0] * (win.compact ? win.k : 1))
+        height: win.sizes[win.mode][1] * (win.compact ? win.k : 1)
+        topLeftRadius: win.look === "notch" ? 0 : radius
+        topRightRadius: win.look === "notch" ? 0 : radius
         opacity: win.hidden ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.dur(250) } }
-        radius: win.mode === "clip" || win.mode === "keys" || win.mode === "musicbig" || win.mode === "center" || win.mode === "themes" || win.mode === "power" || win.mode === "wifi" || win.mode === "bt" || win.mode === "audio" || win.mode === "polkit" ? 32 : win.mode === "launcher" ? 28 : height / 2
-        color: Theme.panel
-        border.width: 1
+        radius: win.mode === "clip" || win.mode === "keys" || win.mode === "musicbig" || win.mode === "center" || win.mode === "themes" || win.mode === "power" || win.mode === "wifi" || win.mode === "bt" || win.mode === "audio" || win.mode === "polkit" ? 32 : win.mode === "launcher" ? 28 : win.look === "notch" ? Math.min(20, height / 2) : height / 2
+        color: win.look === "bar" && win.mode === "idle" ? "transparent" : Theme.panel
+        border.width: win.look === "notch" || win.look === "bar" && win.mode === "idle" ? 0 : 1
         border.color: Theme.alpha(Theme.accent, win.mode === "idle" && !win.hovered ? 0.3 : 0.75)
         clip: true
 
-        Behavior on width { NumberAnimation { duration: Theme.dur(560); easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
-        Behavior on height { NumberAnimation { duration: Theme.dur(560); easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+        Behavior on width { NumberAnimation { duration: Theme.dur(560); easing.type: Theme.spring; easing.overshoot: 1.4 } }
+        Behavior on height { NumberAnimation { duration: Theme.dur(560); easing.type: Theme.spring; easing.overshoot: 1.4 } }
         Behavior on radius { NumberAnimation { duration: Theme.dur(400) } }
         Behavior on border.color { ColorAnimation { duration: 300 } }
         Behavior on color { ColorAnimation { duration: 300 } }
@@ -133,6 +186,7 @@ PanelWindow {
         View { on: win.mode === "btdev"; BtPopView { anchors.fill: parent } }
         View { on: win.mode === "polkit"; AuthView { anchors.fill: parent; active: win.mode === "polkit" } }
         View { on: win.mode === "charge"; ChargeView { anchors.fill: parent } }
+        View { on: win.mode === "color"; ColorView { anchors.fill: parent } }
         View { on: win.mode === "mic"; MicView { anchors.fill: parent } }
         View { on: win.mode === "audio"; AudioView { anchors.fill: parent; win: win; active: win.mode === "audio" } }
     }

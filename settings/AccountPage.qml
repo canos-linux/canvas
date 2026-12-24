@@ -119,7 +119,7 @@ Column {
         height: page.msg !== "" ? 40 : 0
         visible: height > 0
         radius: 14
-        color: page.msgOk ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha("#ff6b6b", 0.2)
+        color: page.msgOk ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.bad, 0.2)
         Behavior on height { NumberAnimation { duration: Theme.dur(200) } }
         Txt {
             anchors.centerIn: parent
@@ -234,7 +234,7 @@ Column {
         visible: pw2.text !== "" && pw1.text !== pw2.text
         text: Lang.t.pwMismatch
         size: 12
-        color: "#ff8a8a"
+        color: Theme.bad
         topPadding: 6
     }
 }

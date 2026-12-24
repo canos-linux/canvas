@@ -3,6 +3,7 @@ import Quickshell
 import "../core"
 import "../services"
 import "../ui"
+import "../island"
 
 LazyLoader {
     active: IslandState.settingsOpen
@@ -17,25 +18,41 @@ LazyLoader {
 
         property string page: IslandState.settingsPage || "look"
         property var pages: [
-            { key: "look", icon: "󰏘", name: Lang.t.pageLook },
+            { group: Lang.t.groupLook, key: "look", icon: "󰏘", name: Lang.t.pageLook },
             { key: "themes", icon: "󰸉", name: Lang.t.pageThemes, community: true },
-            { key: "island", icon: "󱂬", name: Lang.t.pageIsland },
-            { key: "center", icon: "󰕮", name: Lang.t.pageCenter },
+            { key: "windows", icon: "󰖯", name: Lang.t.pageWindows },
+            { key: "lock", icon: "󰌾", name: Lang.t.pageLock },
+            { group: Lang.t.groupDesktop, key: "island", icon: "󱂬", name: Lang.t.pageIsland },
+            { key: "dock", icon: "󰇄", name: Lang.t.pageDock, community: true },
             { key: "widgets", icon: "󰖲", name: Lang.t.pageWidgets },
-            { key: "gaming", icon: "󰊴", name: Lang.t.pageGaming },
-            { key: "phone", icon: "󰄜", name: Lang.t.pagePhone },
-            { key: "recovery", icon: "󰁯", name: Lang.t.pageRecovery, community: true },
-            { key: "parts", icon: "󰒓", name: Lang.t.pageParts, priv: true },
-            { key: "display", icon: "󰍹", name: Lang.t.pageDisplay },
-            { key: "power", icon: "󰁹", name: Lang.t.pagePower },
-            { key: "input", icon: "󰌌", name: Lang.t.pageInput },
+            { key: "center", icon: "󰕮", name: Lang.t.pageCenter },
+            { key: "notifications", icon: "󰂚", name: Lang.t.notifications },
             { key: "shortcuts", icon: "󰌌", name: Lang.t.pageShortcuts },
-            { key: "system", icon: "󰒔", name: Lang.t.pageSystem },
-            { key: "apps", icon: "󰀻", name: Lang.t.pageApps },
+            { group: Lang.t.groupDevices, key: "display", icon: "󰍹", name: Lang.t.pageDisplay },
+            { key: "power", icon: "󰁹", name: Lang.t.pagePower },
+            { key: "input", icon: "󰍽", name: Lang.t.pageInput },
+            { key: "phone", icon: "󰄜", name: Lang.t.pagePhone },
+            { key: "gaming", icon: "󰊴", name: Lang.t.pageGaming },
+            { group: Lang.t.groupSystem, key: "apps", icon: "󰀻", name: Lang.t.pageApps },
             { key: "account", icon: "󰀄", name: Lang.t.pageAccount },
             { key: "time", icon: "󰥔", name: Lang.t.pageTime },
+            { key: "system", icon: "󰒔", name: Lang.t.pageSystem },
+            { key: "parts", icon: "󰒓", name: Lang.t.pageParts, priv: true },
+            { key: "recovery", icon: "󰁯", name: Lang.t.pageRecovery, community: true },
             { key: "about", icon: "󰋼", name: Lang.t.pageAbout }
         ]
+        readonly property var found: finder.text.trim().length < 2 ? [] : Actions.search(finder.text.trim().toLowerCase()).filter(x => x.r.kind === "setting").sort((a, b) => b.s - a.s).slice(0, 12)
+        onPageChanged: content.contentY = 0
+        Connections {
+            target: IslandState
+            function onSettingsSpot(row) {
+                const y = row.mapToItem(pageCol, 0, 0).y
+                if (y < 0) return
+                jump.to = Math.max(0, Math.min(content.contentHeight - content.height, y - content.height / 2 + 33))
+                jump.restart()
+            }
+        }
+        NumberAnimation { id: jump; target: content; property: "contentY"; duration: Theme.dur(320); easing.type: Easing.OutCubic }
         readonly property var current: pages.find(p => p.key === page) || pages[0]
 
         Connections {
@@ -89,12 +106,47 @@ LazyLoader {
                     }
                 }
 
+                Field {
+                    id: finder
+                    width: parent.width
+                    implicitHeight: 36
+                    placeholder: Lang.t.settingsFind
+                    input.Keys.onEscapePressed: text = ""
+                    onAccepted: if (win.found.length > 0) win.found[0].r.go()
+                }
+                Item { width: 1; height: 6 }
+
+                // search results
                 Repeater {
-                    model: win.pages
+                    model: win.found
+                    Rectangle {
+                        required property var modelData
+                        width: parent.width
+                        height: 50
+                        radius: 14
+                        color: resArea.containsMouse ? Theme.surfaceHigh : "transparent"
+                        Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.r.glyph; size: 17; hoverable: false; color: Theme.accent }
+                        Column {
+                            x: 40
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 48
+                            Txt { width: parent.width; text: modelData.r.name; size: 13; weight: Font.DemiBold; elide: Text.ElideRight }
+                            Txt { width: parent.width; text: modelData.r.sub.replace(/^.*› /, ""); size: 11; color: Theme.subtext; elide: Text.ElideRight }
+                        }
+                        MouseArea { id: resArea; anchors.fill: parent; hoverEnabled: true; onClicked: modelData.r.go() }
+                    }
+                }
+                Txt { visible: finder.text.trim().length > 1 && win.found.length === 0; text: Lang.t.settingsNone; size: 13; color: Theme.subtext; topPadding: 10; leftPadding: 14 }
+
+                Repeater {
+                    model: finder.text.trim().length > 1 ? [] : win.pages
+                    Column {
+                    width: parent.width
+                    visible: (!modelData.priv || Edition.priv) && (!modelData.community || !Edition.priv)
+                    Txt { visible: modelData.group !== undefined; text: modelData.group || ""; size: 11; weight: Font.DemiBold; color: Theme.subtext; leftPadding: 14; topPadding: 12; bottomPadding: 5 }
                     Rectangle {
                         width: parent.width
-                        height: visible ? 40 : 0
-                        visible: (!modelData.priv || Edition.priv) && (!modelData.community || !Edition.priv)
+                        height: 38
                         radius: 14
                         color: win.page === modelData.key ? Theme.alpha(Theme.accent, 0.2) : navArea.containsMouse ? Theme.surfaceHigh : "transparent"
                         Behavior on color { ColorAnimation { duration: Theme.dur(150) } }
@@ -133,6 +185,7 @@ LazyLoader {
                             onClicked: win.page = modelData.key
                         }
                     }
+                    }
                 }
             }
             }
@@ -145,12 +198,15 @@ LazyLoader {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.margins: 30
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
             contentHeight: pageCol.implicitHeight
             clip: true
 
             Column {
                 id: pageCol
-                width: content.width
+                x: 16
+                width: content.width - 32
                 spacing: 0
 
                 Txt {
@@ -174,6 +230,16 @@ LazyLoader {
                         }
                     }
                     SettingRow {
+                        title: Lang.t.colorMode
+                        sub: Lang.t.colorModeSub
+                        Segmented {
+                            options: [Lang.t.modeLight, Lang.t.modeDark, Lang.t.modeAuto]
+                            values: ["light", "dark", "auto"]
+                            value: Config.opt.colorMode
+                            onPicked: v => Config.opt.colorMode = v
+                        }
+                    }
+                    SettingRow {
                         title: Lang.t.glass
                         sub: Lang.t.glassSub
                         Toggle { checked: Config.opt.glass; onToggled: v => Config.opt.glass = v }
@@ -189,14 +255,9 @@ LazyLoader {
                         }
                     }
                     SettingRow {
-                        title: Lang.t.animations
-                        sub: Lang.t.animationsSub
-                        Segmented {
-                            options: Lang.t.animOptions
-                            values: ["normal", "fast", "off"]
-                            value: Config.opt.animations
-                            onPicked: v => Config.opt.animations = v
-                        }
+                        title: Lang.t.themeCircle
+                        sub: Lang.t.themeCircleSub
+                        Toggle { checked: Config.opt.themeCircle; onToggled: v => Config.opt.themeCircle = v }
                     }
                     SettingRow {
                         title: Lang.t.themeCursor
@@ -226,6 +287,29 @@ LazyLoader {
                     width: parent.width
                     visible: win.page === "island"
                     SettingRow {
+                        title: Lang.t.islandStyle
+                        sub: Lang.t.islandStyleSub
+                        Segmented {
+                            options: ["Pill", "Notch", "Bar"]
+                            values: ["pill", "notch", "bar"]
+                            value: Config.opt.islandStyle
+                            onPicked: v => Config.opt.islandStyle = v
+                        }
+                    }
+                    SettingRow {
+                        title: Lang.t.size
+                        Row {
+                            spacing: 12
+                            Slider {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 200
+                                value: (Config.opt.islandScale - 0.8) / 0.7
+                                onMoved: v => Config.opt.islandScale = Math.round((0.8 + v * 0.7) * 20) / 20
+                            }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; width: 44; horizontalAlignment: Text.AlignRight; text: Math.round(Config.opt.islandScale * 100) + "%"; size: 13; color: Theme.subtext }
+                        }
+                    }
+                    SettingRow {
                         title: Lang.t.hoverDate
                         sub: Lang.t.hoverDateSub
                         Toggle { checked: Config.opt.hoverDate; onToggled: v => Config.opt.hoverDate = v }
@@ -241,42 +325,18 @@ LazyLoader {
                         }
                     }
                     SettingRow {
-                        title: Lang.t.notifications
-                        sub: Lang.t.notifDurationSub
+                        title: Lang.t.shotPreview
+                        sub: Lang.t.shotPreviewSub
+                        Toggle { checked: Config.opt.shotPreview; onToggled: v => Config.opt.shotPreview = v }
+                    }
+                    SettingRow {
+                        title: Lang.t.pickerFormat
                         Segmented {
-                            options: ["3 s", "5 s", "8 s"]
-                            values: [3, 5, 8]
-                            value: Config.opt.notifDuration
-                            onPicked: v => Config.opt.notifDuration = v
+                            options: ["HEX", "RGB", "HSL"]
+                            values: ["hex", "rgb", "hsl"]
+                            value: Config.opt.pickerFormat
+                            onPicked: v => Config.opt.pickerFormat = v
                         }
-                    }
-                    SettingRow {
-                        title: Lang.t.dnd
-                        sub: Lang.t.dndSub
-                        Toggle { checked: Config.opt.dnd; onToggled: v => Config.opt.dnd = v }
-                    }
-                    SettingRow {
-                        title: Lang.t.dndSchedule
-                        sub: Lang.t.dndScheduleSub
-                        Segmented {
-                            options: [Lang.t.off, Lang.t.dndNight, Lang.t.dndSchool, Lang.t.dndBoth]
-                            values: ["off", "night", "school", "both"]
-                            value: Config.opt.dndSchedule
-                            onPicked: v => Config.opt.dndSchedule = v
-                        }
-                    }
-                    SettingRow {
-                        title: Lang.t.lockMusic
-                        Toggle { checked: Config.opt.lockMusic; onToggled: v => Config.opt.lockMusic = v }
-                    }
-                    SettingRow {
-                        title: Lang.t.lockNotifs
-                        sub: Lang.t.lockNotifsSub
-                        Toggle { checked: Config.opt.lockNotifs; onToggled: v => Config.opt.lockNotifs = v }
-                    }
-                    SettingRow {
-                        title: Lang.t.lockWeather
-                        Toggle { checked: Config.opt.lockWeather; onToggled: v => Config.opt.lockWeather = v }
                     }
                     SettingRow {
                         title: Lang.t.recordAudio
@@ -288,6 +348,11 @@ LazyLoader {
                 Column {
                     width: parent.width
                     visible: win.page === "center"
+                    Item {
+                        width: parent.width
+                        height: ccGrid.height + 24
+                        TileGrid { id: ccGrid; edit: true }
+                    }
                     SettingRow {
                         title: Lang.t.visualizer
                         sub: Lang.t.visualizerSub
@@ -431,6 +496,10 @@ LazyLoader {
 
                 DisplayPage { visible: win.page === "display" }
                 PowerPage { visible: win.page === "power" }
+                WindowsPage { visible: win.page === "windows" }
+                NotificationsPage { visible: win.page === "notifications" }
+                DockPage { visible: win.page === "dock" }
+                LockPage { visible: win.page === "lock" }
                 ShortcutsPage { visible: win.page === "shortcuts" }
                 WidgetsPage { visible: win.page === "widgets" }
                 ThemesPage { visible: win.page === "themes" }

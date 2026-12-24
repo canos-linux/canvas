@@ -431,6 +431,8 @@ LazyLoader {
                     Txt { text: Lang.t.welcomeExtras; size: 26; weight: Font.Bold; bottomPadding: 14 }
                     Repeater {
                         model: [
+                            { icon: "󰖙", title: Lang.t.sc_light, sub: Lang.t.welcomeLight, key: "light" },
+                            { icon: "󰇄", title: Lang.t.pageDock, sub: Lang.t.dockOnSub, key: "dock" },
                             { icon: "󰕾", title: Lang.t.sounds, sub: Lang.t.soundsSub, key: "sounds" },
                             { icon: "󰖲", title: Lang.t.widgetsOn, sub: Lang.t.widgetsOnSub, key: "widgets" },
                             { icon: "󰖕", title: Lang.t.weatherAsk, sub: Lang.t.weatherLocateSub, key: "weather" },
@@ -439,9 +441,9 @@ LazyLoader {
                         ]
                         Item {
                             required property var modelData
-                            readonly property bool on: modelData.key === "snap" ? win.wantSnapshots : modelData.key === "weather" ? Weather.locate : Config.opt[modelData.key]
+                            readonly property bool on: modelData.key === "snap" ? win.wantSnapshots : modelData.key === "weather" ? Weather.locate : modelData.key === "light" ? Theme.light : Config.opt[modelData.key]
                             width: parent.width
-                            height: 62
+                            height: 58
                             Icon { id: exIcon; anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; size: 22; color: Theme.accent; hoverable: false }
                             Column {
                                 anchors.left: exIcon.right
@@ -460,6 +462,7 @@ LazyLoader {
                                 onToggled: v => {
                                     if (modelData.key === "snap") win.wantSnapshots = v
                                     else if (modelData.key === "weather") Config.opt.weatherLocate = v ? "auto" : "off"
+                                    else if (modelData.key === "light") Config.opt.colorMode = v ? "light" : "dark"
                                     else Config.opt[modelData.key] = v
                                 }
                             }

@@ -15,6 +15,11 @@ Singleton {
         { id: "reboot", name: Lang.t.powerReboot, glyph: "󰜉", words: "restart reboot neustart neu starten", confirm: true, run: () => IslandState.power("reboot") },
         { id: "logout", name: Lang.t.powerLogout, glyph: "󰍃", words: "log out sign out logout abmelden", confirm: true, run: () => IslandState.power("logout") },
         { id: "screenshot", name: Lang.t.sc_screenshot, glyph: "󰹑", words: "screenshot capture bildschirmfoto", run: () => IslandState.startShot() },
+        { id: "text", name: Lang.t.sc_text, glyph: "󰊄", words: "ocr text from image copy text aus bild kopieren", run: () => IslandState.startText() },
+        { id: "color", name: Lang.t.sc_color, glyph: "󰈊", words: "color picker pick farbpipette farbe", run: () => IslandState.startPick() },
+        { id: "light", name: Lang.t.sc_light, state: Theme.light, glyph: "󰖙", words: "light mode dark theme hell dunkel modus", run: () => Config.opt.colorMode = Theme.light ? "dark" : "light" },
+        { id: "dock", name: Lang.t.sc_dock, state: Config.opt.dock, glyph: "󰇄", words: "dock taskbar leiste", run: () => Config.opt.dock = !Config.opt.dock },
+        { id: "news", name: Lang.t.newsTitle, glyph: "󰋼", words: "what's new news neu neuigkeiten changelog", run: () => IslandState.newsOpen = true },
         { id: "record", name: Recorder.active ? Lang.t.actRecordStop : Lang.t.sc_record, glyph: "󰻃", words: "record screen video stop bildschirm aufnehmen aufnahme", run: () => Recorder.toggle(false) },
         { id: "recordregion", name: Lang.t.sc_recordregion, glyph: "󰩭", words: "record area region video bereich aufnehmen aufnahme", run: () => IslandState.startRecordRegion() },
         { id: "dnd", name: Lang.t.dnd, state: Config.opt.dnd, glyph: "󰂛", words: "do not disturb quiet silent dnd nicht stören ruhe", run: () => Config.opt.dnd = !Config.opt.dnd },
@@ -31,16 +36,20 @@ Singleton {
     ].filter(a => a.id !== "update" || !Edition.priv)
 
     readonly property var pages: [
-        { page: "look", name: Lang.t.pageLook, glyph: "󰏘", items: ["language", "glass", "glassOpacity", "animations", "themeCursor", "sounds", "soundVolume"], words: "appearance language sprache aussehen" },
+        { page: "look", name: Lang.t.pageLook, glyph: "󰏘", items: ["language", "glass", "glassOpacity", "colorMode", "themeCircle", "themeCursor", "sounds", "soundVolume"], words: "light dark hell dunkel appearance language sprache aussehen" },
         { page: "themes", name: Lang.t.pageThemes, glyph: "󰸉", items: ["themeColor"], words: "themes wallpaper colors hintergrund farben design", community: true },
-        { page: "island", name: Lang.t.pageIsland, glyph: "󱂬", items: ["hoverDate", "musicLinger", "notifications", "dndSchedule", "lockMusic", "lockNotifs", "lockWeather", "recordAudio"], words: "notifications island benachrichtigungen insel" },
-        { page: "center", name: Lang.t.pageCenter, glyph: "󰕮", items: ["rings"], words: "control center" },
-        { page: "widgets", name: Lang.t.pageWidgets, glyph: "󰖲", items: ["widgetsOn", "widgetSide", "wClock", "wWeather", "weatherCity", "weatherLocate", "wSystem", "wCalendar", "wMusic", "musicStyle", "wLyrics", "wVisualizer"], words: "widgets desktop weather wetter" },
+        { page: "island", name: Lang.t.pageIsland, glyph: "󱂬", items: ["islandStyle", "hoverDate", "musicLinger", "shotPreview", "pickerFormat", "recordAudio"], words: "island insel notch bar pill leiste screenshot" },
+        { page: "windows", name: Lang.t.pageWindows, glyph: "󰖯", items: ["winRound", "winGaps", "winBorder", "winShadow", "winBlur", "winActive", "winInactive", "animSpeed", "animOffTitle", "borderSpin"], words: "windows corners gaps blur animations style fenster ecken abstände animationen stil" },
+        { page: "dock", name: Lang.t.pageDock, glyph: "󰇄", items: ["dockOn", "dockPos", "dockLook", "dockHide", "dockZoom", "dockRunning", "dockAppsButton", "dockAll"], words: "dock taskbar pinned leiste angeheftet", community: true },
+        { page: "lock", name: Lang.t.pageLock, glyph: "󰌾", items: ["lockClockPos", "lockMusic", "lockNotifs", "lockWeather"], words: "lock screen clock sperrbildschirm uhr" },
+        { page: "notifications", name: Lang.t.notifications, glyph: "󰂚", items: ["notifPos", "notifTime", "dnd", "dndSchedule", "notifPerApp"], words: "notifications mute do not disturb benachrichtigungen stumm" },
+        { page: "center", name: Lang.t.pageCenter, glyph: "󰕮", items: ["visualizer", "rings"], words: "control center tiles kacheln" },
+        { page: "widgets", name: Lang.t.pageWidgets, glyph: "󰖲", items: ["widgetsOn", "widgetSide", "widgetSizes", "wNotes", "wTodo", "wBattery", "wCount", "wPhoto", "wClock", "wWeather", "weatherCity", "weatherLocate", "wSystem", "wCalendar", "wMusic", "musicStyle", "wLyrics", "wVisualizer"], words: "widgets desktop weather wetter" },
         { page: "gaming", name: Lang.t.pageGaming, glyph: "󰊴", items: ["gameAuto", "gameDnd", "gameHideIsland", "gamePerformance", "gameNoAnim", "gameMuteSounds"], words: "gaming spiele" },
         { page: "phone", name: Lang.t.pagePhone, glyph: "󰄜", items: ["phoneOn"], words: "phone kde connect handy telefon" },
         { page: "recovery", name: Lang.t.pageRecovery, glyph: "󰁯", items: [], words: "recovery snapshot restore backup wiederherstellung zurücksetzen", community: true },
         { page: "display", name: Lang.t.pageDisplay, glyph: "󰍹", items: ["resolution", "refreshRate", "scale", "displayMain", "displayMirror", "displayVrr"], words: "display monitor screen bildschirm" },
-        { page: "power", name: Lang.t.pagePower, glyph: "󰁹", items: ["screenOff", "idleLock", "sleepBattery", "sleepAc", "lidSleep", "lockOnSleep", "batteryWarn", "borderSpin"], words: "power battery energy sleep lid akku strom energie schlaf deckel" },
+        { page: "power", name: Lang.t.pagePower, glyph: "󰁹", items: ["screenOff", "idleLock", "sleepBattery", "sleepAc", "lidSleep", "lockOnSleep", "batteryWarn"], words: "power battery energy sleep lid akku strom energie schlaf deckel" },
         { page: "input", name: Lang.t.pageInput, glyph: "󰌌", items: ["kbLayouts", "mouseSpeed", "touchpadSpeed", "naturalScroll", "tapToClick", "typingBlock", "termCopyPaste"], words: "keyboard mouse touchpad layout tastatur maus" },
         { page: "shortcuts", name: Lang.t.pageShortcuts, glyph: "󰌌", items: [], words: "shortcuts keybinds hotkeys tastenkürzel" },
         { page: "system", name: Lang.t.pageSystem, glyph: "󰒔", items: ["nightLight", "nightStrength", "clipboard", "welcomeAgain"], words: "system" },
@@ -50,10 +59,13 @@ Singleton {
         { page: "about", name: Lang.t.pageAbout, glyph: "󰋼", items: ["updateCheck"], words: "about version update info über" }
     ].filter(p => !p.community || !Edition.priv)
 
-    function openSettings(page) {
+    // row = title of the setting to jump to
+    function openSettings(page, row) {
+        IslandState.settingsFocus = ""
         IslandState.settingsPage = ""
         IslandState.settingsPage = page
         IslandState.settingsOpen = true
+        IslandState.settingsFocus = row || ""
     }
 
     function rank(name, words, q) {
@@ -79,7 +91,7 @@ Singleton {
                 const t = Lang.t[k]
                 if (typeof t !== "string") continue
                 const si = rank(t, "", q)
-                if (si > 0) out.push({ s: si - 0.6, r: { kind: "setting", id: p.page + ":" + k, name: t, sub: Lang.t.settingsWord + " › " + p.name, glyph: p.glyph, go: () => openSettings(p.page) } })
+                if (si > 0) out.push({ s: si - 0.6, r: { kind: "setting", id: p.page + ":" + k, name: t, sub: Lang.t.settingsWord + " › " + p.name, glyph: p.glyph, go: () => openSettings(p.page, t) } })
             }
         }
         return out

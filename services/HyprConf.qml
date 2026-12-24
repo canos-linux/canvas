@@ -8,6 +8,45 @@ Singleton {
     id: root
     property var touchpads: []
     property bool ready: false
+    // window look: only values that differ from the user's settings.lua are written
+    readonly property var winDefaults: ({ round: 14, gaps: 12, border: 2, shadow: true, blur: true, active: 0.96, inactive: 0.9 })
+    readonly property var winOwn: { try { return JSON.parse(Config.opt.winStyle) || {} } catch (e) { return {} } }
+    readonly property var win: Object.assign({}, winDefaults, winOwn)
+    readonly property var animStyles: [
+        { id: "bouncy", name: "Bouncy", time: 1, ease: Easing.OutBack },
+        { id: "smooth", name: "Smooth", time: 1.3, ease: Easing.OutCubic },
+        { id: "snappy", name: "Snappy", time: 0.6, ease: Easing.OutExpo },
+        { id: "fade", name: "Fade", time: 1, ease: Easing.OutQuad },
+        { id: "slide", name: "Slide", time: 1, ease: Easing.OutCubic }
+    ]
+
+    function windowLua() {
+        const o = winOwn
+        let g = [], d = []
+        if (o.gaps !== undefined) g.push("gaps_in = " + Math.round(o.gaps / 2) + ", gaps_out = " + Math.round(o.gaps))
+        if (o.border !== undefined) g.push("border_size = " + Math.round(o.border))
+        if (o.round !== undefined) d.push("rounding = " + Math.round(o.round))
+        if (o.active !== undefined) d.push("active_opacity = " + o.active.toFixed(2))
+        if (o.inactive !== undefined) d.push("inactive_opacity = " + o.inactive.toFixed(2))
+        if (o.shadow !== undefined) d.push("shadow = { enabled = " + (o.shadow === true) + " }")
+        if (o.blur !== undefined) d.push("blur = { enabled = " + (o.blur === true) + " }")
+        let l = ""
+        if (g.length || d.length) l += "hl.config({ general = { " + g.join(", ") + " }, decoration = { " + d.join(", ") + " } })\n"
+        const st = Config.opt.animStyle, k = Theme.tempo
+        if (Config.opt.animations === "off") return l + "hl.config({ animations = { enabled = false } })\n"
+        if (st === "bouncy" && k === 1) return l
+        const sp = v => (v / k).toFixed(2)
+        const curve = { bouncy: "{0.34, 1.56}, {0.64, 1}", smooth: "{0.22, 1}, {0.36, 1}", snappy: "{0.16, 1}, {0.3, 1}", fade: "{0.25, 1}, {0.5, 1}", slide: "{0.22, 1}, {0.36, 1}" }[st] || "{0.25, 1}, {0.5, 1}"
+        const base = { bouncy: 4, smooth: 6, snappy: 2.6, fade: 4, slide: 5 }[st] || 4
+        const winStyle = { bouncy: "popin 80%", smooth: "popin 92%", snappy: "popin 90%", fade: "popin 98%", slide: "slide" }[st]
+        const wsStyle = { bouncy: "slide", smooth: "slidefade 30%", snappy: "slide", fade: "fade", slide: "slidevert" }[st]
+        l += 'hl.curve("canvas", { type = "bezier", points = { ' + curve + " } })\n"
+        l += 'hl.curve("canvasSoft", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })\n'
+        const a = (leaf, v, c, style) => 'hl.animation({ leaf = "' + leaf + '", enabled = true, speed = ' + sp(v) + ', bezier = "' + c + '"' + (style ? ', style = "' + style + '"' : "") + " })\n"
+        l += a("windows", base, "canvas", winStyle) + a("windowsMove", base, "canvasSoft", "slide") + a("workspaces", base + 1, "canvasSoft", wsStyle) + a("fade", base, "canvasSoft") + a("border", base * 2, "canvasSoft")
+        return l
+    }
+
     readonly property string hypr: Quickshell.env("HOME") + "/.config/hypr"
 
     function lua() {
@@ -29,6 +68,10 @@ Singleton {
         l += 'hl.config({ general = { col = { active_border = { colors = { "rgba(' + hex(Theme.accent) + 'ee)", "rgba(' + hex(Theme.accent2) + 'ee)" }, angle = 45 }, inactive_border = "rgba(' + hex(Theme.surface) + '88)" } } })\n'
         // the turning border redraws the screen all the time, also when nothing happens
         if (!o.borderSpin) l += 'hl.animation({ leaf = "borderangle", enabled = false })\n'
+        l += windowLua()
+        // the editor shows true colors
+        l += 'hl.window_rule({ name = "canvas-editor", match = { class = "org.quickshell", title = "(Edit screenshot|Screenshot bearbeiten)" }, opaque = true, opacity = "1 override 1 override" })\n'
+        l += 'hl.layer_rule({ name = "canvas-dock-blur", match = { namespace = "canvas-(dock|toasts)" }, blur = true, ignore_alpha = 0.2 })\n'
         for (const t of touchpads) l += 'hl.device({ name = "' + t + '", sensitivity = ' + o.touchpadSpeed.toFixed(2) + " })\n"
         return l
     }
@@ -85,6 +128,10 @@ Singleton {
     Connections {
         target: Config.opt
         function onLanguageChanged() { root.save() }
+        function onWinStyleChanged() { root.save() }
+        function onAnimStyleChanged() { root.save() }
+        function onAnimSpeedChanged() { root.save() }
+        function onAnimationsChanged() { root.save() }
     }
 
     Connections {

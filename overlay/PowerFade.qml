@@ -26,7 +26,7 @@ PanelWindow {
     Rectangle {
         id: bg
         anchors.fill: parent
-        color: Theme.base
+        color: Theme.night
         opacity: win.on ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: win.on ? 650 : 250; easing.type: Easing.InOutQuad } }
     }
@@ -43,7 +43,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 120
             height: 120
-            tint: Theme.accent
+            tint: Theme.wallAccent
             progress: 0
             NumberAnimation on progress {
                 running: win.on
@@ -57,7 +57,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             text: IslandState.powerAction === "reboot" ? Lang.t.powerRebootAnim : IslandState.powerAction === "logout" ? Lang.t.powerLogoutAnim : Lang.t.powerOffAnim
             size: 18
-            color: Theme.subtext
+            color: Theme.alpha(Theme.onWall, 0.75)
         }
     }
 

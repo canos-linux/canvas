@@ -14,6 +14,7 @@ import "welcome"
 import "overlay"
 import "overview"
 import "widgets"
+import "dock"
 import "store"
 
 ShellRoot {
@@ -38,6 +39,10 @@ ShellRoot {
                 active: screenScope.modelData.name === (Displays.mainName || screenScope.modelData.name)
                 Desktop { screen: screenScope.modelData }
             }
+            LazyLoader {
+                active: Config.opt.dock && !Edition.priv && (Config.opt.dockAll || screenScope.modelData.name === (Displays.mainName || screenScope.modelData.name))
+                Dock { screen: screenScope.modelData }
+            }
             Catcher { screen: screenScope.modelData }
             Island { screen: screenScope.modelData }
             RegionShot { screen: screenScope.modelData }
@@ -51,6 +56,10 @@ ShellRoot {
     StoreWindow {}
     Lock {}
     Welcome {}
+    WhatsNew {}
+    ShotPreview {}
+    Editor {}
+    Toasts {}
 
     // Recreated when the setting changes: IdleMonitor does not pick up later
     // changes of enabled/timeout reliably.
@@ -142,6 +151,24 @@ ShellRoot {
         }
         function screenshot(): void {
             IslandState.startShot()
+        }
+        function text(): void {
+            IslandState.startText()
+        }
+        function color(): void {
+            IslandState.startPick()
+        }
+        function edit(path: string): void {
+            Shots.edit(path)
+        }
+        function light(): void {
+            Config.opt.colorMode = Theme.light ? "dark" : "light"
+        }
+        function dock(): void {
+            Config.opt.dock = !Config.opt.dock
+        }
+        function news(): void {
+            IslandState.newsOpen = true
         }
         function welcome(): void {
             IslandState.welcomeOpen = true

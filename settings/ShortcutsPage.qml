@@ -132,7 +132,7 @@ Column {
             horizontalAlignment: Text.AlignRight
             text: page.message
             size: 12
-            color: "#ff7a7a"
+            color: Theme.bad
             bottomPadding: 6
             wrapMode: Text.WordWrap
         }

@@ -13,6 +13,67 @@ Singleton {
     property real now: Date.now()
     signal posted(var entry)
 
+    // per app: "on" | "quiet" (only in the list) | "off"
+    readonly property var modes: { try { return JSON.parse(Config.opt.notifApps) || {} } catch (e) { return {} } }
+    readonly property var seen: { try { return JSON.parse(Config.opt.notifSeen) || [] } catch (e) { return [] } }
+    function modeOf(app) { return modes[app] || "on" }
+    function setMode(app, m) {
+        const o = Object.assign({}, modes)
+        if (m === "on") delete o[app]
+        else o[app] = m
+        Config.opt.notifApps = JSON.stringify(o)
+        if (m === "off") clearApp(app)
+        note(app)
+    }
+    function note(app) {
+        if (!app || seen.indexOf(app) !== -1) return
+        Config.opt.notifSeen = JSON.stringify([app].concat(seen).slice(0, 30))
+    }
+
+    // remind later: kept in the settings, so it also works after a restart
+    readonly property var later: { try { return JSON.parse(Config.opt.notifLater) || [] } catch (e) { return [] } }
+    onLaterChanged: laterTimer.arm()
+    function snooze(e, at) {
+        while (later.some(l => l.at === at)) at++
+        Config.opt.notifLater = JSON.stringify(later.concat([{ app: e.app, title: e.title, body: e.body, icon: e.icon.indexOf("image://") === 0 ? "" : e.icon, at: at }]))
+        remove(e.uid)
+    }
+    function unsnooze(at) { Config.opt.notifLater = JSON.stringify(later.filter(l => l.at !== at)) }
+    Timer {
+        id: laterTimer
+        // at most an hour, so a suspended computer catches up quickly
+        function arm() {
+            stop()
+            if (root.later.length === 0) return
+            const next = Math.min.apply(null, root.later.map(l => l.at))
+            interval = Math.max(500, Math.min(3600000, next - Date.now()))
+            start()
+        }
+        onTriggered: {
+            const due = root.later.filter(l => l.at <= Date.now() + 500)
+            if (due.length > 0) {
+                Config.opt.notifLater = JSON.stringify(root.later.filter(l => l.at > Date.now() + 500))
+                for (const l of due) IslandState.show(root.make(l.app, l.title, l.body, { icon: l.icon || "" }), true)
+            } else arm()
+        }
+    }
+
+    // apps with several notifications are one stack until you open it
+    property var opened: ({})
+    function toggleApp(app) {
+        const o = Object.assign({}, opened)
+        o[app] = !o[app]
+        opened = o
+    }
+    function countOf(app) { return history.filter(e => e.app === app).length }
+    readonly property var stacked: {
+        const had = {}
+        return sorted.filter(e => {
+            if (opened[e.app] || !had[e.app]) { had[e.app] = true; return true }
+            return false
+        })
+    }
+
     // newest app group first, newest entry first inside a group
     readonly property var sorted: {
         const order = []
@@ -115,6 +176,9 @@ Singleton {
             imageSupported: true
             inlineReplySupported: true
             onNotification: n => {
+                const mode = root.modeOf(n.appName || "System")
+                root.note(n.appName || "System")
+                if (mode === "off") return
                 n.tracked = true
                 root.now = Date.now()
                 const acts = n.actions.map(a => ({ id: a.identifier, text: a.text }))
@@ -128,7 +192,7 @@ Singleton {
                     urgent: n.urgency === NotificationUrgency.Critical
                 })
                 root.objects[e.uid] = n
-                root.posted(e)
+                if (mode !== "quiet" || e.urgent) root.posted(e)
             }
         }
     }

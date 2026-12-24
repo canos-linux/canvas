@@ -116,6 +116,45 @@ Singleton {
             property bool updateCheck: true
             property string shortcuts: "{}"
             property string customShortcuts: "[]"
+            property string colorMode: "dark"      // "light" | "dark" | "auto" (light from 7 to 19)
+            property string winStyle: "{}"         // own window look, only what differs from settings.lua
+            property string animStyle: "bouncy"
+            property real animSpeed: 1
+            property bool themeCircle: true
+            property string islandStyle: "pill"    // pill | notch | bar
+            property real islandScale: 1
+            property string lockClock: "classic"   // classic | big | stacked | analog
+            property string lockClockPos: "center"
+            property real lockClockSize: 1
+            property bool dock: false
+            property string dockPos: "bottom"      // bottom | left | right
+            property int dockSize: 48
+            property string dockHide: "never"      // never | windows | always
+            property string dockLook: "float"      // float | edge
+            property bool dockZoom: true
+            property bool dockRunning: true
+            property bool dockApps: true           // button for the launcher
+            property bool dockAll: false           // on every display
+            property string dockPins: ""     // "" = the usual apps
+            property bool shotPreview: true
+            property string pickerFormat: "hex"    // hex | rgb | hsl
+            property string ccTiles: "[]"
+            property string notifApps: "{}"        // { app: "quiet" | "off" }
+            property string notifSeen: "[]"
+            property string notifPos: "island"     // island | left | right
+            property string notifLater: "[]"
+            property bool wNotes: false
+            property bool wTodo: false
+            property bool wPhoto: false
+            property bool wBattery: false
+            property bool wCountdown: false
+            property string widgetSizes: "{}"      // { key: 0.8 | 1 | 1.25 }
+            property string noteText: ""
+            property string todos: "[]"
+            property string photoPath: ""
+            property string countName: ""
+            property string countDate: ""
+            property string seenVersion: ""
             property string weatherLocate: ""   // "auto" | "off" | "" = not asked yet
         }
     }

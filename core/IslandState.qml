@@ -16,13 +16,31 @@ Singleton {
     property bool settingsOpen: false
     property string settingsPage: ""
     property bool welcomeOpen: false
+    property bool newsOpen: false
+    property var toasts: []
+    property string settingsFocus: ""      // title of the row that Settings jumps to
+    signal settingsSpot(var row)
     property bool shooting: false
     property string launcherPrefix: ""
     property bool locked: false
     property bool lockPreview: false
+    // login and unlock: wallpaper first, then island, widgets and dock one after another
+    property bool desktopIn: false
+    Timer {
+        id: enter
+        interval: 450
+        running: true
+        onTriggered: root.desktopIn = true
+    }
+    onLockedChanged: {
+        if (locked) return
+        enter.interval = 60
+        enter.restart()
+    }
     property bool lockSecure: false      // the compositor shows the lock screen on every display
     property bool sleepPending: false
     onLockSecureChanged: {
+        if (lockSecure && locked) desktopIn = false
         if (!lockSecure || !sleepPending) return
         sleepGo.interval = 200
         sleepGo.restart()
@@ -193,6 +211,10 @@ Singleton {
         notifApp = e.app
         notifTitle = e.title
         notifBody = e.body
+        if (Config.opt.notifPos !== "island" && !Edition.priv) {
+            toasts = toasts.concat([e]).slice(-4)
+            return
+        }
         flash("notif", Config.opt.notifDuration * 1000)
     }
 
@@ -221,6 +243,17 @@ Singleton {
         interval: 300
         onTriggered: root.shooting = true
     }
+
+    function startText() {
+        closeAll()
+        shotMode = "text"
+        shotTimer.restart()
+    }
+    function startPick() {
+        closeAll()
+        Shots.freeze()
+    }
+    readonly property color pickedColor: Shots.raw
 
     // area recording: Canvas' own region picker (slurp did not show up on some NVIDIA setups)
     function startRecordRegion() {

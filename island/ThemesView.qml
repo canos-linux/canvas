@@ -332,7 +332,7 @@ FocusScope {
             text: tv.pinWrong ? Lang.t.pinWrong : Lang.t.pinEnter
             size: 16
             weight: Font.DemiBold
-            color: tv.pinWrong ? "#ff6b6b" : Theme.text
+            color: tv.pinWrong ? Theme.bad : Theme.text
         }
 
         Row {
@@ -345,9 +345,9 @@ FocusScope {
                     width: 16
                     height: 16
                     radius: 8
-                    color: index < pinInput.text.length ? (tv.pinWrong ? "#ff6b6b" : Theme.accent) : "transparent"
+                    color: index < pinInput.text.length ? (tv.pinWrong ? Theme.bad : Theme.accent) : "transparent"
                     border.width: 2
-                    border.color: tv.pinWrong ? "#ff6b6b" : Theme.accent
+                    border.color: tv.pinWrong ? Theme.bad : Theme.accent
                     scale: index < pinInput.text.length ? 1.15 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.dur(150); easing.type: Easing.OutBack } }
                 }

@@ -82,7 +82,7 @@ FocusScope {
                 visible: text !== ""
                 text: av.f && av.f.failed ? Lang.t.authFailed : av.f && av.f.supplementaryIsError ? av.f.supplementaryMessage : ""
                 size: 12
-                color: "#ff8a8a"
+                color: Theme.bad
             }
 
             Row {

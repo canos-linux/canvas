@@ -52,7 +52,7 @@ Item {
             text: b > 0.9 ? "󰁹" : b > 0.65 ? "󰂀" : b > 0.4 ? "󰁾" : b > 0.15 ? "󰁼" : "󰁺"
             size: 20
             hoverable: false
-            color: b < 0.2 ? "#ff8a8a" : Theme.accent
+            color: b < 0.2 ? Theme.bad : Theme.accent
         }
         Txt {
             anchors.verticalCenter: parent.verticalCenter

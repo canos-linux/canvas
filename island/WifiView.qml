@@ -424,7 +424,7 @@ FocusScope {
                         visible: Net.errorFor === row.n.ssid && Net.error !== ""
                         text: "󰅚  " + Net.error
                         size: 12
-                        color: "#ff8a8a"
+                        color: Theme.bad
                     }
                 }
             }
@@ -463,7 +463,7 @@ FocusScope {
                 visible: Net.errorFor === hName.text && Net.error !== ""
                 text: "󰅚  " + Net.error
                 size: 12
-                color: "#ff8a8a"
+                color: Theme.bad
             }
         }
 

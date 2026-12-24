@@ -17,7 +17,7 @@ Item {
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: SystemClock.Minutes
     }
 
     Image {
@@ -32,37 +32,43 @@ Item {
         anchors.fill: parent
         source: bg
         blurEnabled: true
-        blur: 1.0
+        blur: 1.0 - lc.leave
         blurMax: 64
-        brightness: -0.15
+        brightness: -0.15 * (1 - lc.leave)
         scale: intro.running ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Theme.alpha(Theme.base, 0.35)
+        color: Theme.alpha(Theme.night, 0.35 * (1 - lc.leave))
     }
 
-    Column {
-        id: clockCol
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.2
-        spacing: 4
-        opacity: 0
-        transform: Translate { id: clockShift; y: -60 }
+    // unlocked: blur and clock go away, then the desktop with the same picture is there
+    property real leave: 0
+    readonly property real u: Math.max(0.55, Math.min(1.7, height / 1080)) * Config.opt.lockClockSize
+    SequentialAnimation {
+        id: outro
+        NumberAnimation { target: lc; property: "leave"; to: 1; duration: Theme.dur(420); easing.type: Easing.InOutCubic }
+        ScriptAction { script: lc.unlocked() }
+    }
 
-        Txt {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(clock.date, Config.timeFmt)
-            size: 128
-            weight: Font.Bold
-        }
-        Txt {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: clock.date.toLocaleString(Lang.locale, Lang.t.dateLong)
-            size: 22
-            color: Theme.subtext
+    Item {
+        id: clockCol
+        readonly property string pos: Config.opt.lockClockPos
+        x: pos === "left" ? parent.width * 0.08 : pos === "right" ? parent.width * 0.92 - width : (parent.width - width) / 2
+        y: pos === "center" ? Math.max(parent.height * 0.06, parent.height * 0.36 - height / 2) : (parent.height - height) / 2
+        width: face.implicitWidth
+        height: face.implicitHeight
+        property real fadeIn: 0
+        opacity: fadeIn * (1 - lc.leave)
+        transform: [Translate { id: clockShift; y: -60 }, Translate { y: -80 * lc.leave }]
+        LockClock {
+            id: face
+            look: Config.opt.lockClock
+            now: clock.date
+            unit: lc.u
+            align: clockCol.pos === "left" ? Text.AlignLeft : clockCol.pos === "right" ? Text.AlignRight : Text.AlignHCenter
         }
     }
 
@@ -76,8 +82,9 @@ Item {
         radius: 32
         color: Theme.panel
         border.width: 2
-        border.color: lc.bad ? "#ff6b6b" : Theme.alpha(Theme.accent, lc.status === "checking" ? 1 : 0.6)
-        opacity: 0
+        border.color: lc.bad ? Theme.bad : Theme.alpha(Theme.accent, lc.status === "checking" ? 1 : 0.6)
+        property real fadeIn: 0
+        opacity: fadeIn * (1 - lc.leave)
         Behavior on width { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutBack } }
         Behavior on border.color { ColorAnimation { duration: 200 } }
 
@@ -104,7 +111,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: lc.status === "locked" ? Lang.t.pwLocked.arg(lc.lockedMin) : lc.status === "wrong" ? Lang.t.pwWrong : Lang.t.pwEnter
             size: 16
-            color: lc.bad ? "#ff6b6b" : Theme.subtext
+            color: lc.bad ? Theme.bad : Theme.subtext
         }
 
         Row {
@@ -152,26 +159,27 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 40
         spacing: 24
-        opacity: 0.85
+        opacity: 0.85 * (1 - lc.leave)
 
         Row {
             visible: Power.present
             spacing: 8
             BatteryIcon { anchors.verticalCenter: parent.verticalCenter }
-            Txt { anchors.verticalCenter: parent.verticalCenter; text: Power.percent + "%"; size: 14 }
+            Txt { anchors.verticalCenter: parent.verticalCenter; text: Power.percent + "%"; size: 14; color: Theme.onWall }
         }
         Txt {
             visible: Media.player !== null && Media.title !== "" && !Config.opt.lockMusic
             anchors.verticalCenter: parent.verticalCenter
             text: "󰎈  " + Media.title
             size: 14
+            color: Theme.onWall
         }
         Txt {
             visible: lc.preview
             anchors.verticalCenter: parent.verticalCenter
             text: Lang.t.lockPreviewHint
             size: 14
-            color: Theme.subtext
+            color: Theme.alpha(Theme.onWall, 0.7)
         }
     }
 
@@ -184,11 +192,11 @@ Item {
     ParallelAnimation {
         id: intro
         running: true
-        NumberAnimation { target: clockCol; property: "opacity"; to: 1; duration: Theme.dur(700) }
+        NumberAnimation { target: clockCol; property: "fadeIn"; to: 1; duration: Theme.dur(700) }
         NumberAnimation { target: clockShift; property: "y"; to: 0; duration: Theme.dur(800); easing.type: Easing.OutCubic }
         SequentialAnimation {
             PauseAnimation { duration: Theme.dur(250) }
-            NumberAnimation { target: pill; property: "opacity"; to: 1; duration: Theme.dur(500) }
+            NumberAnimation { target: pill; property: "fadeIn"; to: 1; duration: Theme.dur(500) }
         }
     }
 
@@ -203,7 +211,7 @@ Item {
         onCompleted: result => {
             if (result === PamResult.Success) {
                 lc.status = ""
-                lc.unlocked()
+                outro.restart()
             } else {
                 lc.status = lc.lockedMin > 0 ? "locked" : "wrong"
                 input.text = ""
@@ -223,14 +231,14 @@ Item {
         onTextChanged: if (text.length > 0 && lc.bad) lc.status = ""
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (text.length > 0 && lc.status !== "checking") {
+                if (text.length > 0 && lc.status !== "checking" && !outro.running) {
                     lc.status = "checking"
                     lc.lockedMin = 0
                     if (!pam.start()) lc.status = "wrong"
                 }
                 event.accepted = true
             } else if (event.key === Qt.Key_Escape) {
-                if (lc.preview) lc.unlocked()
+                if (lc.preview) outro.restart()
                 else text = ""
                 event.accepted = true
             }

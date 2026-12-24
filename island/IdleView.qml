@@ -22,7 +22,7 @@ Item {
             width: 8
             height: 8
             radius: 4
-            color: Power.low ? "#ff6b6b" : Theme.accent
+            color: Power.low ? Theme.bad : Theme.accent
             SequentialAnimation on opacity {
                 id: pulse
                 NumberAnimation { to: 0.35; duration: 1400; easing.type: Easing.InOutSine }

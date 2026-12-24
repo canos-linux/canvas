@@ -145,7 +145,7 @@ FocusScope {
                         height: parent.height - 5
                         width: Math.max(2, (parent.width - 5) * row.d.battery)
                         radius: 2
-                        color: row.d.battery < 0.2 ? "#ff8a8a" : Theme.accent
+                        color: row.d.battery < 0.2 ? Theme.bad : Theme.accent
                         Behavior on width { NumberAnimation { duration: Theme.dur(600); easing.type: Easing.OutCubic } }
                     }
                 }
