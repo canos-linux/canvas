@@ -15,6 +15,7 @@ Singleton {
     property var results: []
     property bool searching: false
     property string error: ""
+    property bool outdated: false   // package list too old: update first
     signal done(string id, bool ok)
 
     readonly property var cats: ["featured", "games", "internet", "media", "creative", "office", "tools"]
@@ -87,7 +88,7 @@ Singleton {
         let cmd = ""
         if (pkgs.length > 0 || (fps.length > 0 && !hasFlatpak)) cmd += "pkexec pacman -S --needed --noconfirm " + pkgs.concat(fps.length > 0 ? ["flatpak"] : []).join(" ") + " || exit 1; "
         if (fps.length > 0) cmd += "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y --noninteractive flathub " + fps.join(" ")
-        worker.command = ["bash", "-c", "(" + cmd + ") 2>&1 | tail -3; exit ${PIPESTATUS[0]}"]
+        worker.command = ["bash", "-c", "export LC_ALL=C.UTF-8; (" + cmd + ") 2>&1 | tail -40; exit ${PIPESTATUS[0]}"]
         worker.running = true
     }
 
@@ -100,13 +101,14 @@ Singleton {
 
     function run(app, rm) {
         error = ""
+        outdated = false
         busy = key(app)
         let cmd
         if (app.pkg) cmd = rm ? "pkexec pacman -Rns --noconfirm \"$1\"" : "pkexec pacman -S --needed --noconfirm \"$1\""
         else cmd = rm ? "flatpak uninstall --user -y --noninteractive \"$1\""
             : "command -v flatpak >/dev/null || pkexec pacman -S --needed --noconfirm flatpak || exit 1; flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y --noninteractive flathub \"$1\""
         worker.target = app
-        worker.command = ["bash", "-c", cmd + " 2>&1 | tail -3; exit ${PIPESTATUS[0]}", "bash", app.pkg || app.flatpak]
+        worker.command = ["bash", "-c", "export LC_ALL=C.UTF-8; (" + cmd + ") 2>&1 | tail -40; exit ${PIPESTATUS[0]}", "bash", app.pkg || app.flatpak]
         worker.running = true
     }
 
@@ -117,7 +119,9 @@ Singleton {
         onExited: code => {
             const id = root.busy
             root.busy = ""
-            if (code !== 0) root.error = (worker.target ? worker.target.name + ": " : "") + (out.text.trim().split("\n").pop() || "error " + code)
+            root.outdated = code !== 0 && !/could not resolve host/i.test(out.text) && /failed retrieving file|failed to retrieve|error: 404|database file for|target not found|invalid or corrupted package|unknown trust/i.test(out.text)
+            if (root.outdated) root.error = (worker.target ? worker.target.name + ": " : "") + Lang.t.storeOutdated
+            else if (code !== 0) root.error = (worker.target ? worker.target.name + ": " : "") + (out.text.trim().split("\n").pop() || "error " + code)
             Sounds.play(code === 0 ? "notif" : "error")
             root.done(id, code === 0)
             root.refresh()
@@ -179,6 +183,12 @@ Singleton {
                 root.searching = false
             }
         }
+    }
+
+    function update() {
+        error = ""
+        outdated = false
+        Quickshell.execDetached(["env", "LANG=" + (Lang.code === "de" ? "de_AT.UTF-8" : "en_US.UTF-8"), "LANGUAGE=" + Lang.code, "LC_MESSAGES=", "LC_ALL=", "kitty", "--title", "CanOS Update", "-e", "canos-update"])
     }
 
     onOpenChanged: if (open) refresh()

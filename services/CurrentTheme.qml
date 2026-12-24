@@ -53,6 +53,7 @@ Singleton {
         importer.command = ["sh", "-c", `
 t=$(mktemp -d) || exit 1
 tar xzf "$1" -C "$t" 2>/dev/null || { rm -rf "$t"; exit 1; }
+find "$t" ! -type f ! -type d -delete
 src=$(dirname "$(find "$t" -maxdepth 2 -name theme.json | head -1)")
 [ -f "$src/theme.json" ] && [ -f "$src/lock.png" ] || { rm -rf "$t"; exit 1; }
 n=$(basename "$src"); [ "$src" = "$t" ] && n=$(basename "$1" .canostheme)

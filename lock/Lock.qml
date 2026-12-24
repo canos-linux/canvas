@@ -7,6 +7,7 @@ import "../services"
 Scope {
     WlSessionLock {
         locked: IslandState.locked
+        onSecureChanged: IslandState.lockSecure = secure
 
         WlSessionLockSurface {
             color: "black"

@@ -35,7 +35,7 @@ Column {
 
     Process {
         id: check
-        command: ["sh", "-c", "n=$( (checkupdates 2>/dev/null; flatpak remote-ls --updates 2>/dev/null) | grep -c .); echo $n"]
+        command: ["sh", "-c", "p=$(checkupdates 2>/dev/null); r=$?; [ $r = 0 ] || [ $r = 2 ] || { echo -2; exit; }; f=$(command -v flatpak >/dev/null && flatpak remote-ls --updates 2>/dev/null); printf '%s\\n%s\\n' \"$p\" \"$f\" | grep -c ."]
         stdout: StdioCollector {
             onStreamFinished: page.updates = parseInt(text) || 0
         }
@@ -124,7 +124,7 @@ Column {
         topPadding: 18
     }
     SettingRow {
-        title: page.checking ? Lang.t.updatesChecking : page.updates < 0 ? Lang.t.updatesUnknown : page.updates === 0 ? Lang.t.updatesNone : Lang.t.updatesAvail.arg(page.updates)
+        title: page.checking ? Lang.t.updatesChecking : page.updates === -2 ? Lang.t.updatesFailed : page.updates < 0 ? Lang.t.updatesUnknown : page.updates === 0 ? Lang.t.updatesNone : Lang.t.updatesAvail.arg(page.updates)
         sub: Lang.t.updatesSub
         Row {
             spacing: 8

@@ -127,6 +127,14 @@ LazyLoader {
                 color: "#ff7a7a"
                 elide: Text.ElideRight
             }
+            PillButton {
+                anchors.right: parent.right
+                anchors.verticalCenter: heading.verticalCenter
+                visible: Store.outdated
+                primary: true
+                text: Lang.t.updatesRun
+                onClicked: Store.update()
+            }
 
             Flickable {
                 anchors.top: heading.bottom

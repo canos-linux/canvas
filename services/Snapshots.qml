@@ -39,7 +39,7 @@ Singleton {
     function restore(num) {
         busy = "restore"
         message = ""
-        job.command = ["sh", "-c", "snapper -c root create -c important -d \"Before restore to #$1\" && snapper -c root undochange \"$1\"..0 >/dev/null 2>&1 || pkexec snapper -c root undochange \"$1\"..0 >/dev/null", "sh", String(num)]
+        job.command = ["sh", "-c", "d=\"Before restore to #$1\"; snapper -c root create -c important -d \"$d\" 2>/dev/null || pkexec snapper -c root create -c important -d \"$d\" || exit 1; snapper -c root undochange \"$1\"..0 >/dev/null 2>&1 || pkexec snapper -c root undochange \"$1\"..0 >/dev/null", "sh", String(num)]
         job.running = true
     }
 

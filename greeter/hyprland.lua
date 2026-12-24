@@ -33,10 +33,11 @@ hl.config({
   },
 })
 
--- same display arrangement as the last user who changed it in Canvas Settings
+-- same display arrangement as the last user who changed it in Canvas Settings.
+-- The file is written by users: it may only call hl.monitor and hl.workspace_rule, nothing else.
 local displays = read("/var/lib/canos/monitors.lua")
 if displays then
-  local fn = load(displays)
+  local fn = load(displays, "monitors", "t", { hl = { monitor = hl.monitor, workspace_rule = hl.workspace_rule } })
   if fn then pcall(fn) end
 end
 

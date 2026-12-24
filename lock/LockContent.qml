@@ -11,6 +11,8 @@ Item {
     id: lc
     property bool preview: false
     property string status: ""
+    property int lockedMin: 0     // pam_faillock: minutes until the next try counts
+    readonly property bool bad: status === "wrong" || status === "locked"
     signal unlocked()
 
     SystemClock {
@@ -69,12 +71,12 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: 0
         y: parent.height * 0.62
-        width: input.text.length > 0 ? Math.max(260, 120 + input.text.length * 22) : 260
+        width: input.text.length > 0 ? Math.max(260, 120 + input.text.length * 22) : lc.status === "locked" ? 420 : 260
         height: 64
         radius: 32
         color: Theme.panel
         border.width: 2
-        border.color: lc.status === "wrong" ? "#ff6b6b" : Theme.alpha(Theme.accent, lc.status === "checking" ? 1 : 0.6)
+        border.color: lc.bad ? "#ff6b6b" : Theme.alpha(Theme.accent, lc.status === "checking" ? 1 : 0.6)
         opacity: 0
         Behavior on width { NumberAnimation { duration: Theme.dur(300); easing.type: Easing.OutBack } }
         Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -100,9 +102,9 @@ Item {
             anchors.left: avatar.right
             anchors.leftMargin: 16
             anchors.verticalCenter: parent.verticalCenter
-            text: lc.status === "wrong" ? Lang.t.pwWrong : Lang.t.pwEnter
+            text: lc.status === "locked" ? Lang.t.pwLocked.arg(lc.lockedMin) : lc.status === "wrong" ? Lang.t.pwWrong : Lang.t.pwEnter
             size: 16
-            color: lc.status === "wrong" ? "#ff6b6b" : Theme.subtext
+            color: lc.bad ? "#ff6b6b" : Theme.subtext
         }
 
         Row {
@@ -193,6 +195,9 @@ Item {
     PamContext {
         id: pam
         onPamMessage: {
+            // "(10 minutes left to unlock)" / "(noch 10 Minuten …)"
+            const m = !responseRequired && message.match(/(\d+)\s*min/i)
+            if (m) lc.lockedMin = parseInt(m[1])
             if (responseRequired) respond(input.text)
         }
         onCompleted: result => {
@@ -200,7 +205,7 @@ Item {
                 lc.status = ""
                 lc.unlocked()
             } else {
-                lc.status = "wrong"
+                lc.status = lc.lockedMin > 0 ? "locked" : "wrong"
                 input.text = ""
                 shake.restart()
             }
@@ -215,12 +220,13 @@ Item {
         focus: true
         echoMode: TextInput.Password
         Component.onCompleted: forceActiveFocus()
-        onTextChanged: if (text.length > 0 && lc.status === "wrong") lc.status = ""
+        onTextChanged: if (text.length > 0 && lc.bad) lc.status = ""
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                 if (text.length > 0 && lc.status !== "checking") {
                     lc.status = "checking"
-                    pam.start()
+                    lc.lockedMin = 0
+                    if (!pam.start()) lc.status = "wrong"
                 }
                 event.accepted = true
             } else if (event.key === Qt.Key_Escape) {

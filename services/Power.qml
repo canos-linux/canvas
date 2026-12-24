@@ -24,6 +24,17 @@ Singleton {
     signal full()
     signal sleeping()
 
+    // delay lock (logind): the system waits with sleeping until the lock screen covers everything
+    property bool holdSleep: true
+    function readyToSleep() { holdSleep = false }
+
+    Process {
+        running: root.holdSleep
+        // "cat" ends as soon as Canvas is gone (stdin closes): no lock is left behind, even after a crash
+        stdinEnabled: true
+        command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Canvas", "--why=Lock screen", "cat"]
+    }
+
     function cycleProfile() {
         const order = [PowerProfile.PowerSaver, PowerProfile.Balanced]
         if (PowerProfiles.hasPerformanceProfile) order.push(PowerProfile.Performance)
@@ -73,6 +84,7 @@ Singleton {
         stdout: SplitParser {
             onRead: data => {
                 if (data.indexOf("PrepareForSleep (true") !== -1) root.sleeping()
+                else if (data.indexOf("PrepareForSleep (false") !== -1) root.holdSleep = true
             }
         }
     }

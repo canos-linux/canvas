@@ -11,6 +11,7 @@ Singleton {
     property string file: ""
     readonly property string time: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
     signal finished(string path)
+    signal failed()
 
     function start(region) {
         if (proc.running) return
@@ -65,10 +66,20 @@ exec wf-recorder "$@"`]
                 const was = root.active
                 root.active = false
                 if (was && root.file !== "") {
-                    Sounds.play("record")
-                    root.finished(root.file)
+                    verify.running = true
                 }
             }
+        }
+    }
+
+    // wf-recorder can stop without a (complete) file: check before saying "saved"
+    Process {
+        id: verify
+        command: ["sh", "-c", "[ \"$(stat -c %s \"$1\" 2>/dev/null || echo 0)\" -gt 1024 ] && exit 0; rm -f \"$1\"; exit 1", "sh", root.file]
+        onExited: code => {
+            Sounds.play(code === 0 ? "record" : "error")
+            if (code === 0) root.finished(root.file)
+            else root.failed()
         }
     }
 

@@ -41,8 +41,8 @@ city="$1"
 if [ -n "$city" ]; then
   g=$(curl -fsm 10 "https://geocoding-api.open-meteo.com/v1/search?count=1&name=$(printf '%s' "$city" | sed 's/ /%20/g')") || exit 1
 else
-  g=$(curl -fsm 10 "http://ip-api.com/json/?fields=city,lat,lon" | sed 's/"city"/"name"/; s/"lat"/"latitude"/; s/"lon"/"longitude"/')
-  printf '%s' "$g" | grep -q latitude || g=$(curl -fsm 10 "https://ipwho.is/" | sed 's/"city"/"name"/')
+  g=$(curl -fsm 10 "https://ipwho.is/" | sed 's/"city"/"name"/')
+  printf '%s' "$g" | grep -q '"latitude": *[-0-9]' || g=$(curl -fsm 10 "https://get.geojs.io/v1/ip/geo.json" | sed 's/"city"/"name"/; s/"\\(latitude\\|longitude\\)": *"\\([-0-9.]*\\)"/"\\1":\\2/g')
   printf '%s' "$g" | grep -q latitude || exit 1
 fi
 lat=$(printf '%s' "$g" | grep -o '"latitude": *[-0-9.]*' | head -1 | grep -o '[-0-9.]*$')
@@ -76,6 +76,18 @@ curl -fsm 10 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lo
         repeat: true
         running: root.wanted
         triggeredOnStart: true
+        onTriggered: root.refresh()
+    }
+
+    // not online yet at login: try again as soon as there is a connection, then every two minutes
+    Connections {
+        target: Net
+        function onConnectedChanged() { if (Net.connected && root.wanted && !root.ok) cityTimer.restart() }
+    }
+    Timer {
+        interval: 120000
+        repeat: true
+        running: root.wanted && !root.ok && Net.connected
         onTriggered: root.refresh()
     }
 

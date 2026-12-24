@@ -53,7 +53,7 @@ Singleton {
         onTriggered: {
             const code = root.lua()
             const de = Config.opt.language === "de"
-            apply.command = ["sh", "-c", 'mkdir -p "$1/config"; printf "%s" "$2" | cmp -s "$1/config/canvas.lua" - && exit 0; printf "%s" "$2" > "$1/config/canvas.lua"; grep -q "config/canvas" "$1/hyprland.lua" || printf "\\npcall(require, \\"config/canvas\\")\\n" >> "$1/hyprland.lua"; hyprctl eval "$2" >/dev/null; env LANG="$3" LANGUAGE="$4" dbus-update-activation-environment --systemd LANG LANGUAGE 2>/dev/null; true', "sh", root.hypr, code, de ? "de_AT.UTF-8" : "en_US.UTF-8", de ? "de_AT:de" : "en_US:en"]
+            apply.command = ["sh", "-c", 'mkdir -p "$1/config"; printf "%s" "$2" | cmp -s "$1/config/canvas.lua" - && same=1 || printf "%s" "$2" > "$1/config/canvas.lua"; grep -qF "config/canvas\\"" "$1/hyprland.lua" || printf "\\npcall(require, \\"config/canvas\\")\\n" >> "$1/hyprland.lua"; [ -n "$same" ] && exit 0; hyprctl eval "$2" >/dev/null; env LANG="$3" LANGUAGE="$4" dbus-update-activation-environment --systemd LANG LANGUAGE 2>/dev/null; true', "sh", root.hypr, code, de ? "de_AT.UTF-8" : "en_US.UTF-8", de ? "de_AT:de" : "en_US:en"]
             apply.running = true
         }
     }

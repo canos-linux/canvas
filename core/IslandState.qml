@@ -19,6 +19,22 @@ Singleton {
     property string launcherPrefix: ""
     property bool locked: false
     property bool lockPreview: false
+    property bool lockSecure: false      // the compositor shows the lock screen on every display
+    property bool sleepPending: false
+    onLockSecureChanged: {
+        if (!lockSecure || !sleepPending) return
+        sleepGo.interval = 200
+        sleepGo.restart()
+    }
+
+    // logind waits (delay lock in Power) until this fires
+    Timer {
+        id: sleepGo
+        onTriggered: {
+            root.sleepPending = false
+            Power.readyToSleep()
+        }
+    }
     property int launcherRows: 0
     property real centerHeight: 400
     property real panelHeight: 300
@@ -219,7 +235,11 @@ Singleton {
             if (Config.opt.batteryWarn) root.notify("Canvas", Lang.t.batteryFull, "")
         }
         function onSleeping() {
-            if (Config.opt.lockOnSleep) root.lock()
+            const lockNow = Config.opt.lockOnSleep && Config.lockOn
+            if (lockNow) root.lock()
+            root.sleepPending = true
+            sleepGo.interval = lockNow && !root.lockSecure ? 3000 : 50
+            sleepGo.restart()
         }
     }
 
@@ -244,6 +264,13 @@ Singleton {
         target: Recorder
         function onFinished(path) {
             root.notify("Canvas", Lang.t.recSaved, path.replace(Quickshell.env("HOME"), "~"))
+        }
+    }
+
+    Connections {
+        target: Recorder
+        function onFailed() {
+            root.notify("Canvas", Lang.t.recFailed, "")
         }
     }
 
