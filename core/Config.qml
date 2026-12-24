@@ -30,12 +30,22 @@ Singleton {
         blockLoading: true
     }
 
+    // One write for all changes of a moment. Writing after every single change made the file view
+    // read its own older version back in between, and settings changed together got lost.
+    Timer {
+        id: saveSoon
+        interval: 60
+        onTriggered: file.writeAdapter()
+    }
+    Component.onDestruction: if (saveSoon.running) file.writeAdapter()
+
     FileView {
+        id: file
         path: root.path
         blockLoading: true
         watchChanges: true
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onFileChanged: if (!saveSoon.running) reload()
+        onAdapterUpdated: saveSoon.start()
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) {
                 adapter.language = root.systemLang()
