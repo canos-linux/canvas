@@ -22,7 +22,7 @@ Item {
                 source: Media.art
                 fillMode: Image.PreserveAspectCrop
                 RotationAnimation on rotation {
-                    running: Media.playing
+                    running: Media.playing && visible
                     loops: Animation.Infinite
                     from: 0
                     to: 360

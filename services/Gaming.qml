@@ -58,9 +58,21 @@ Singleton {
     }
 
     Timer {
-        interval: 4000
+        id: scanSoon
+        interval: 600
+        onTriggered: if (Config.opt.gameAuto) scan.running = true
+    }
+    Connections {
+        target: Hypr
+        function onWindowsChanged() { scanSoon.restart() }
+    }
+
+    // windows that change their name later
+    Timer {
+        interval: 30000
         repeat: true
         running: Config.opt.gameAuto
+        triggeredOnStart: true
         onTriggered: scan.running = true
         onRunningChanged: if (!running) root.auto = false
     }

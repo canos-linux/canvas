@@ -108,6 +108,15 @@ Singleton {
             property bool lockWeather: true
             property string dndSchedule: "off"
             property bool themeCursor: true
+            property int screenOff: 10
+            property int sleepBattery: 30
+            property int sleepAc: 0
+            property bool lidSleep: true
+            property bool borderSpin: false
+            property bool updateCheck: true
+            property string shortcuts: "{}"
+            property string customShortcuts: "[]"
+            property string weatherLocate: ""   // "auto" | "off" | "" = not asked yet
         }
     }
 }

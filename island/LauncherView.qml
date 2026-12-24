@@ -16,6 +16,7 @@ Item {
     property string tab: "apps"
     property var files: []
     property var recent: []
+    property string armed: ""   // action that waits for a second Enter
     readonly property var tabs: [{ key: "apps", name: Lang.t.tabApps, icon: "󰀻" }, { key: "files", name: Lang.t.tabFiles, icon: "󰉋" }]
     readonly property string usagePath: Quickshell.env("HOME") + "/.local/state/canvas/launcher.json"
 
@@ -212,13 +213,17 @@ Item {
                 ranked = apps.filter(e => lv.counts[e.id]).sort((a, b) => lv.counts[b.id] - lv.counts[a.id])
                 if (ranked.length < 7) ranked = ranked.concat(apps.filter(e => !lv.counts[e.id]).sort((a, b) => a.name.localeCompare(b.name)))
             } else {
-                ranked = apps.map(e => ({ e: e, s: score(e, q) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.e)
+                const found = apps.map(e => ({ e: e, s: score(e, q) })).filter(x => x.s > 0).concat(Actions.search(q))
+                ranked = found.sort((a, b) => b.s - a.s).map(x => x.r || x.e)
             }
             for (const e of ranked.slice(0, 7))
-                list.push({ kind: "app", name: e.name, sub: e.genericName || e.comment || "", icon: e.icon, entry: e })
+                list.push(e.kind ? e : { kind: "app", name: e.name, sub: e.genericName || e.comment || "", icon: e.icon, entry: e })
+            // nothing fits: offer the web
+            if (list.length === 0 && q !== "") list.push({ kind: "web", name: Lang.t.searchWeb, sub: raw.trim(), glyph: "󰖟", value: raw.trim() })
         }
         results = list.slice(0, 7)
         sel = 0
+        armed = ""
     }
 
     function run(i) {
@@ -231,6 +236,12 @@ Item {
             saver.data = JSON.stringify(c)
             saver.running = true
             r.entry.execute()
+        } else if (r.kind === "action" || r.kind === "setting") {
+            if (r.confirm && armed !== r.id) { armed = r.id; return }
+            // close first: some of them open another view of the island
+            IslandState.overlay = ""
+            r.go()
+            return
         } else if (r.kind === "cmd") {
             Quickshell.execDetached(["sh", "-c", r.value])
         } else if (r.kind === "web") {
@@ -373,9 +384,9 @@ Item {
                     Txt {
                         visible: text !== ""
                         width: list.width - 90
-                        text: modelData.sub
+                        text: lv.armed !== "" && lv.armed === modelData.id ? Lang.t.enterAgain : modelData.sub
                         size: 12
-                        color: Theme.subtext
+                        color: lv.armed !== "" && lv.armed === modelData.id ? Theme.accent : Theme.subtext
                         elide: Text.ElideRight
                     }
                 }

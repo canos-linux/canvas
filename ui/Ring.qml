@@ -11,8 +11,8 @@ Item {
     width: 58
     height: 74
 
-    Behavior on shown { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
-    onValueChanged: shown = Math.max(0, Math.min(1, value))
+    Behavior on shown { NumberAnimation { duration: Theme.dur(350); easing.type: Easing.OutCubic } }
+    onValueChanged: shown = Math.round(Math.max(0, Math.min(1, value)) * 50) / 50   // small jitter does not repaint
     onShownChanged: canvas.requestPaint()
     onTintChanged: canvas.requestPaint()
 

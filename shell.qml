@@ -24,6 +24,8 @@ ShellRoot {
     readonly property bool soundsOn: Sounds.on
     readonly property bool phoneOn: Phone.installed
     readonly property string cursorName: Cursor.active
+    readonly property bool energyOn: Energy.managed
+    readonly property bool updatesOn: Updates.automatic
 
     // main display first: Qt paces animations by the first windows -> 240 Hz main monitor is not held back by a 60 Hz one
     Variants {
@@ -166,6 +168,12 @@ ShellRoot {
         }
         function timer(seconds: int): void {
             IslandState.startTimer(seconds)
+        }
+        function shortcuts(): void {
+            IslandState.toggleOverlay("keys")
+        }
+        function updated(): void {
+            Updates.check(false)
         }
         function store(): void {
             Store.open = true

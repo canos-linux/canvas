@@ -52,8 +52,18 @@ Singleton {
         }
     }
 
+    // the kernel reports every change (brightness keys, other programs)
+    Process {
+        running: root.device !== ""
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "--kernel", "--subsystem-match=backlight"]
+        stdout: SplitParser {
+            onRead: data => { if (data.indexOf("change") !== -1) curFile.reload() }
+        }
+    }
+
+    // drivers that do not report changes
     Timer {
-        interval: 250
+        interval: 3000
         running: root.device !== ""
         repeat: true
         onTriggered: curFile.reload()

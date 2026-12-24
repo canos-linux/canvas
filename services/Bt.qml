@@ -113,14 +113,11 @@ Singleton {
         stdinEnabled: true
         environment: ({ LC_ALL: "C" })
         onStarted: write("agent KeyboardDisplay\ndefault-agent\n")
-        stdout: StdioCollector {
-            id: agentOut
-            waitForEnd: false
-            property int seen: 0
-            onDataChanged: {
-                if (text.length < seen) seen = 0
-                const chunk = text.slice(seen).replace(/\x1b\[[0-9;]*[A-Za-z]|[\x01\x02\r]/g, "")
-                seen = text.length
+        stdout: SplitParser {
+            // empty marker = every chunk as it arrives, nothing is kept in memory
+            splitMarker: ""
+            onRead: data => {
+                const chunk = data.replace(/\x1b\[[0-9;]*[A-Za-z]|[\x01\x02\r]/g, "")
                 let m
                 if ((m = chunk.match(/Confirm passkey (\d+)/))) { root.promptCode = m[1]; root.prompt = "confirm" }
                 else if ((m = chunk.match(/Passkey: (\d+)/))) { root.promptCode = m[1]; root.prompt = "display" }

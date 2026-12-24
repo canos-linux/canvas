@@ -14,6 +14,7 @@ Singleton {
     property var busy: ({})
     property int last: -1
     signal switched()
+    signal windowsChanged()
 
     function focus(num) {
         Hyprland.dispatch("hl.dsp.focus({ workspace = " + num + " })")
@@ -85,7 +86,8 @@ Singleton {
         parser: SplitParser {
             onRead: data => {
                 if (data.startsWith("activelayout")) kbQuery.running = true
-                else if (/^(workspace|createworkspace|destroyworkspace|openwindow|closewindow|movewindow|focusedmon|activespecial|changefloatingmode)/.test(data)) refresh.restart()
+                else if (/^(workspace|createworkspace|destroyworkspace|openwindow|closewindow|movewindow|focusedmon|activespecial|changefloatingmode|fullscreen)/.test(data)) refresh.restart()
+                if (/^(openwindow|closewindow|fullscreen)/.test(data)) root.windowsChanged()
             }
         }
     }

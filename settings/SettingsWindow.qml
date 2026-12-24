@@ -27,7 +27,9 @@ LazyLoader {
             { key: "recovery", icon: "󰁯", name: Lang.t.pageRecovery, community: true },
             { key: "parts", icon: "󰒓", name: Lang.t.pageParts, priv: true },
             { key: "display", icon: "󰍹", name: Lang.t.pageDisplay },
+            { key: "power", icon: "󰁹", name: Lang.t.pagePower },
             { key: "input", icon: "󰌌", name: Lang.t.pageInput },
+            { key: "shortcuts", icon: "󰌌", name: Lang.t.pageShortcuts },
             { key: "system", icon: "󰒔", name: Lang.t.pageSystem },
             { key: "apps", icon: "󰀻", name: Lang.t.pageApps },
             { key: "account", icon: "󰀄", name: Lang.t.pageAccount },
@@ -113,6 +115,16 @@ LazyLoader {
                                 text: modelData.name
                                 weight: win.page === modelData.key ? Font.DemiBold : Font.Normal
                             }
+                        }
+                        Rectangle {
+                            visible: modelData.key === "about" && (Updates.count > 0 || Updates.restart)
+                            anchors.right: parent.right
+                            anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: Theme.accent
                         }
                         MouseArea {
                             id: navArea
@@ -347,17 +359,6 @@ LazyLoader {
                     width: parent.width
                     visible: win.page === "system"
                     SettingRow {
-                        title: Lang.t.idleLock
-                        sub: Lang.t.idleLockSub
-                        opacity: Config.lockOn ? 1 : 0.4
-                        Segmented {
-                            options: [Lang.t.off, "5 min", "10 min"]
-                            values: [0, 5, 10]
-                            value: Config.opt.idleLock
-                            onPicked: v => Config.opt.idleLock = v
-                        }
-                    }
-                    SettingRow {
                         title: Lang.t.nightLight
                         sub: Lang.t.nightLightSub
                         Segmented {
@@ -398,18 +399,6 @@ LazyLoader {
                         }
                     }
                     SettingRow {
-                        visible: Power.present
-                        title: Lang.t.batteryWarn
-                        sub: Lang.t.batteryWarnSub
-                        Toggle { checked: Config.opt.batteryWarn; onToggled: v => Config.opt.batteryWarn = v }
-                    }
-                    SettingRow {
-                        title: Lang.t.lockOnSleep
-                        sub: Lang.t.lockOnSleepSub
-                        opacity: Config.lockOn ? 1 : 0.4
-                        Toggle { checked: Config.opt.lockOnSleep; onToggled: v => Config.opt.lockOnSleep = v }
-                    }
-                    SettingRow {
                         visible: !Edition.priv
                         title: Lang.t.clipboard
                         sub: Lang.t.clipboardSub
@@ -441,6 +430,8 @@ LazyLoader {
                 }
 
                 DisplayPage { visible: win.page === "display" }
+                PowerPage { visible: win.page === "power" }
+                ShortcutsPage { visible: win.page === "shortcuts" }
                 WidgetsPage { visible: win.page === "widgets" }
                 ThemesPage { visible: win.page === "themes" }
                 RecoveryPage { visible: win.page === "recovery" }

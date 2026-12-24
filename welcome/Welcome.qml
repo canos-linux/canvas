@@ -68,6 +68,7 @@ LazyLoader {
         function finish() {
             if (multi && !displaysOn && Displays.firstStart) Displays.enableAll()
             Config.opt.displaySetup = true
+            if (!Config.opt.welcomeDone && Config.opt.weatherLocate === "") Config.opt.weatherLocate = "off"
             if (!Config.opt.welcomeDone) setupSystem()
             Config.opt.welcomeDone = true
             IslandState.welcomeOpen = false
@@ -432,12 +433,13 @@ LazyLoader {
                         model: [
                             { icon: "󰕾", title: Lang.t.sounds, sub: Lang.t.soundsSub, key: "sounds" },
                             { icon: "󰖲", title: Lang.t.widgetsOn, sub: Lang.t.widgetsOnSub, key: "widgets" },
+                            { icon: "󰖕", title: Lang.t.weatherAsk, sub: Lang.t.weatherLocateSub, key: "weather" },
                             { icon: "󰄜", title: Lang.t.phoneOn, sub: Lang.t.phoneOnSub, key: "phone" },
                             { icon: "󰆓", title: Lang.t.snapTitle, sub: Lang.t.snapWelcomeSub, key: "snap" }
                         ]
                         Item {
                             required property var modelData
-                            readonly property bool on: modelData.key === "snap" ? win.wantSnapshots : Config.opt[modelData.key]
+                            readonly property bool on: modelData.key === "snap" ? win.wantSnapshots : modelData.key === "weather" ? Weather.locate : Config.opt[modelData.key]
                             width: parent.width
                             height: 62
                             Icon { id: exIcon; anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; size: 22; color: Theme.accent; hoverable: false }
@@ -457,6 +459,7 @@ LazyLoader {
                                 checked: parent.on
                                 onToggled: v => {
                                     if (modelData.key === "snap") win.wantSnapshots = v
+                                    else if (modelData.key === "weather") Config.opt.weatherLocate = v ? "auto" : "off"
                                     else Config.opt[modelData.key] = v
                                 }
                             }

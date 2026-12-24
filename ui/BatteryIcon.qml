@@ -19,7 +19,7 @@ Rectangle {
         color: Power.low ? "#ff6b6b" : Power.charging ? Theme.accent : Theme.text
         Behavior on width { NumberAnimation { duration: 500 } }
         SequentialAnimation on opacity {
-            running: Power.charging
+            running: Power.present && Power.charging && Power.percent < 100 && visible
             loops: Animation.Infinite
             NumberAnimation { to: 0.4; duration: 900 }
             NumberAnimation { to: 1; duration: 900 }

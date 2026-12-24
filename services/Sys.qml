@@ -35,7 +35,7 @@ Singleton {
     }
 
     Timer {
-        interval: root.active ? 1500 : 3000
+        interval: root.active ? 1500 : 5000
         running: root.active || root.widget
         repeat: true
         triggeredOnStart: true

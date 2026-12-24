@@ -14,9 +14,71 @@ Singleton {
     property var queue: []
     property var results: []
     property bool searching: false
+    property var found: []
     property string error: ""
     property bool outdated: false   // package list too old: update first
     signal done(string id, bool ok)
+
+    // progress of the running job, read from the output of pacman / flatpak
+    property string phase: ""       // "" preparing, "download", "install", "remove"
+    property real progress: -1      // 0..1, -1 = unknown
+    property bool committing: false // packages are being written: cannot be cancelled any more
+    property bool cancelled: false
+    property string buffer: ""
+    readonly property bool canCancel: busy !== "" && !committing && !cancelled
+    readonly property string statusText: phase === "" ? Lang.t.stWait + " …" : (phase === "download" ? Lang.t.stDownload : phase === "remove" ? Lang.t.stRemove : Lang.t.stInstall) + (progress >= 0 ? "  " + Math.round(progress * 100) + "%" : " …")
+
+    function feed(data) {
+        const b = (buffer + data.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "").replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "")).slice(-6000)
+        buffer = b
+        const last = re => { let m, l = null; while ((m = re.exec(b)) !== null) l = m; return l }
+        const inst = last(/\((\d+)\/(\d+)\) (installing|upgrading|reinstalling|downgrading|removing) [^\r\n]*?(\d+)%/g)
+        const fp = last(/(Installing|Updating|Uninstalling)(?: (\d+)\/(\d+))?\s*…[^%\r\n]*?(\d+)%/g)
+        // flatpak comes after pacman in one job (welcome setup) and can be cancelled again
+        if (fp && (!inst || fp.index > inst.index)) {
+            committing = false
+            phase = fp[1] === "Uninstalling" ? "remove" : "install"
+            progress = ((fp[2] ? parseInt(fp[2]) - 1 : 0) + parseInt(fp[4]) / 100) / (fp[3] ? parseInt(fp[3]) : 1)
+            return
+        }
+        if (inst) {
+            committing = true
+            phase = inst[3] === "removing" ? "remove" : "install"
+            progress = (parseInt(inst[1]) - 1 + parseInt(inst[4]) / 100) / parseInt(inst[2])
+            return
+        }
+        if (/:: Processing package changes/.test(b)) { committing = true; phase = "install"; progress = -1; return }
+        const total = last(/Total \(\s*\d+\/\d+\)[^%\r\n]*?(\d+)%/g) || last(/[KMG]?i?B\/s [^%\r\n]*?(\d+)%/g)
+        if (total) { phase = "download"; progress = parseInt(total[1]) / 100 }
+    }
+
+    // Ctrl+C in the terminal of the job; pacman stops cleanly while it is still downloading
+    function cancel() {
+        if (!canCancel) return
+        cancelled = true
+        worker.write("\x03")
+    }
+    function unqueue(app) { queue = queue.filter(q => key(q.app) !== key(app)) }
+
+    // own terminal for the job: only then pacman and flatpak report their progress
+    function start(cmd, names) {
+        phase = ""
+        progress = -1
+        committing = false
+        cancelled = false
+        buffer = ""
+        error = ""
+        outdated = false
+        worker.command = ["env", "LC_ALL=C.UTF-8", "TERM=xterm-256color", "SHELL=/bin/bash", "NAMES=" + names, "script", "-qefc", cmd, "/dev/null"]
+        worker.running = true
+    }
+
+    // no shutdown while packages are being installed
+    Process {
+        running: root.busy !== ""
+        stdinEnabled: true
+        command: ["systemd-inhibit", "--what=shutdown", "--mode=block", "--who=" + Lang.t.stBusy, "--why=Canvas Store", "cat"]
+    }
 
     readonly property var cats: ["featured", "games", "internet", "media", "creative", "office", "tools"]
     readonly property var catalog: [
@@ -83,13 +145,11 @@ Singleton {
         const fps = apps.filter(a => a.flatpak).map(a => a.flatpak)
         if (pkgs.length === 0 && fps.length === 0) return
         busy = "batch"
-        error = ""
         worker.target = null
         let cmd = ""
         if (pkgs.length > 0 || (fps.length > 0 && !hasFlatpak)) cmd += "pkexec pacman -S --needed --noconfirm " + pkgs.concat(fps.length > 0 ? ["flatpak"] : []).join(" ") + " || exit 1; "
-        if (fps.length > 0) cmd += "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y --noninteractive flathub " + fps.join(" ")
-        worker.command = ["bash", "-c", "export LC_ALL=C.UTF-8; (" + cmd + ") 2>&1 | tail -40; exit ${PIPESTATUS[0]}"]
-        worker.running = true
+        if (fps.length > 0) cmd += "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub " + fps.join(" ")
+        start(cmd, "")
     }
 
     function launch(app) {
@@ -100,31 +160,40 @@ Singleton {
     }
 
     function run(app, rm) {
-        error = ""
-        outdated = false
         busy = key(app)
         let cmd
-        if (app.pkg) cmd = rm ? "pkexec pacman -Rns --noconfirm \"$1\"" : "pkexec pacman -S --needed --noconfirm \"$1\""
-        else cmd = rm ? "flatpak uninstall --user -y --noninteractive \"$1\""
-            : "command -v flatpak >/dev/null || pkexec pacman -S --needed --noconfirm flatpak || exit 1; flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y --noninteractive flathub \"$1\""
+        if (app.pkg) cmd = rm ? "pkexec pacman -Rns --noconfirm \"$NAMES\"" : "pkexec pacman -S --needed --noconfirm \"$NAMES\""
+        else cmd = rm ? "flatpak uninstall --user -y \"$NAMES\""
+            : "command -v flatpak >/dev/null || pkexec pacman -S --needed --noconfirm flatpak || exit 1; flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub \"$NAMES\""
         worker.target = app
-        worker.command = ["bash", "-c", "export LC_ALL=C.UTF-8; (" + cmd + ") 2>&1 | tail -40; exit ${PIPESTATUS[0]}", "bash", app.pkg || app.flatpak]
-        worker.running = true
+        worker.removing = rm
+        start(cmd, app.pkg || app.flatpak)
     }
 
     Process {
         id: worker
         property var target: null
-        stdout: StdioCollector { id: out }
+        property bool removing: false
+        stdinEnabled: true
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: data => root.feed(data)
+        }
         onExited: code => {
+            const text = root.buffer
             const id = root.busy
             root.busy = ""
-            root.outdated = code !== 0 && !/could not resolve host/i.test(out.text) && /failed retrieving file|failed to retrieve|error: 404|database file for|target not found|invalid or corrupted package|unknown trust/i.test(out.text)
+            root.outdated = code !== 0 && !/could not resolve host/i.test(text) && /failed retrieving file|failed to retrieve|error: 404|database file for|target not found|invalid or corrupted package|unknown trust/i.test(text)
             if (root.outdated) root.error = (worker.target ? worker.target.name + ": " : "") + Lang.t.storeOutdated
-            else if (code !== 0) root.error = (worker.target ? worker.target.name + ": " : "") + (out.text.trim().split("\n").pop() || "error " + code)
-            Sounds.play(code === 0 ? "notif" : "error")
+            else if (code !== 0 && !root.cancelled) root.error = (worker.target ? worker.target.name + ": " : "") + (text.split(/[\r\n]+/).map(l => l.trim()).filter(l => l !== "").reverse().find(l => /error|not authorized|dismissed/i.test(l)) || text.trim().split(/[\r\n]+/).pop() || "error " + code)
+            const nm = worker.target ? worker.target.name : Lang.t.stApps
+            // the store window is closed: say how it went
+            if (!root.open && !root.cancelled) IslandState.notify("Store", code !== 0 ? Lang.t.stFailed.arg(nm) : !worker.target ? Lang.t.stBatch : (worker.removing ? Lang.t.stRemoved : Lang.t.stDone).arg(nm), code !== 0 ? root.error : "")
+            else if (!root.cancelled) Sounds.play(code === 0 ? "notif" : "error")
             root.done(id, code === 0)
             root.refresh()
+            // the user wants to turn off: finish this one, start nothing new
+            if (IslandState.pendingPower !== "") root.queue = []
             if (root.queue.length > 0) {
                 const next = root.queue[0]
                 root.queue = root.queue.slice(1)
@@ -158,37 +227,38 @@ Singleton {
             return
         }
         searcher.running = false
-        searcher.command = ["sh", "-c", "pacman -Ss -- \"$1\" 2>/dev/null | head -60; echo '|||'; command -v flatpak >/dev/null && flatpak search --columns=name,description,application -- \"$1\" 2>/dev/null | head -20", "sh", q]
+        searcher.command = ["sh", "-c", "pacman -Ss -- \"$1\" 2>/dev/null | head -60; echo '|||'; command -v flatpak >/dev/null && flatpak search --columns=name,description,application -- \"$1\" 2>/dev/null | head -20; echo '|||'", "sh", q]
+        found = []
+        results = []
         searching = true
         searcher.running = true
     }
 
     Process {
         id: searcher
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const parts = text.split("|||")
+        // the repos answer at once, Flathub can take long the first time: show both as they come
+        stdout: SplitParser {
+            splitMarker: "|||"
+            onRead: data => {
                 const list = []
-                const lines = (parts[0] || "").split("\n")
-                for (let i = 0; i + 1 < lines.length; i += 2) {
+                const lines = data.split("\n").filter(l => l !== "")
+                for (let i = 0; i < lines.length; i++) {
                     const m = lines[i].match(/^(\S+)\/(\S+)\s/)
-                    if (!m) { i--; continue }
-                    list.push({ id: "s:" + m[2], name: m[2], pkg: m[2], icon: m[2], desc: lines[i + 1].trim(), repo: m[1] })
+                    const f = lines[i].split("\t")
+                    if (m && i + 1 < lines.length) list.push({ id: "s:" + m[2], name: m[2], pkg: m[2], icon: m[2], desc: lines[++i].trim(), repo: m[1] })
+                    else if (f.length >= 3 && f[2].indexOf(".") > 0) list.push({ id: "f:" + f[2], name: f[0], flatpak: f[2], icon: f[2], desc: f[1], repo: "flathub" })
                 }
-                for (const l of (parts[1] || "").split("\n")) {
-                    const f = l.split("\t")
-                    if (f.length >= 3 && f[2].indexOf(".") > 0) list.push({ id: "f:" + f[2], name: f[0], flatpak: f[2], icon: f[2], desc: f[1], repo: "flathub" })
-                }
-                root.results = list.slice(0, 40)
-                root.searching = false
+                root.found = root.found.concat(list)
+                root.results = root.found.slice(0, 50)
             }
         }
+        onExited: root.searching = false
     }
 
     function update() {
         error = ""
         outdated = false
-        Quickshell.execDetached(["env", "LANG=" + (Lang.code === "de" ? "de_AT.UTF-8" : "en_US.UTF-8"), "LANGUAGE=" + Lang.code, "LC_MESSAGES=", "LC_ALL=", "kitty", "--title", "CanOS Update", "-e", "canos-update"])
+        Updates.run()
     }
 
     onOpenChanged: if (open) refresh()

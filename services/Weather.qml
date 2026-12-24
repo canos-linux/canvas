@@ -16,7 +16,11 @@ Singleton {
     property bool day: true
     readonly property string icon: glyph(code, day)
     readonly property string label: Lang.t.weatherCodes[group(code)] || ""
-    readonly property bool wanted: Config.opt.widgets && Config.opt.wWeather
+    // looking up the location by internet address needs a yes (Welcome or Settings › Widgets);
+    // installations from before this question keep what they had
+    readonly property bool locate: Config.opt.weatherLocate === "auto" || Config.opt.weatherLocate === "" && Config.opt.welcomeDone
+    readonly property bool wanted: (Config.opt.widgets && Config.opt.wWeather || Config.lockOn && Config.opt.lockWeather) && (Config.opt.weatherCity !== "" || locate)
+    onWantedChanged: if (!wanted) ok = false
 
     function group(c) {
         if (c === 0) return 0

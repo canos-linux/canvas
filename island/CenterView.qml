@@ -55,6 +55,20 @@ Item {
                 anchors.topMargin: 6
                 spacing: 14
 
+                Pill {
+                    visible: Updates.count > 0 || Updates.restart
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitHeight: 28
+                    active: true
+                    icon: Updates.restart ? "󰜉" : "󰚰"
+                    text: Updates.restart ? Lang.t.restartShort : Updates.count
+                    onClicked: {
+                        center.win.setExpanded(false)
+                        if (Updates.restart) IslandState.toggleOverlay("power")
+                        else Updates.run()
+                    }
+                }
+
                 Row {
                     visible: Power.present
                     anchors.verticalCenter: parent.verticalCenter

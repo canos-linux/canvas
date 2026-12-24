@@ -248,7 +248,7 @@ Singleton {
     }
 
     Timer {
-        interval: 15000
+        interval: 60000   // signal strength only, changes come from "nmcli monitor"
         running: true
         repeat: true
         triggeredOnStart: true

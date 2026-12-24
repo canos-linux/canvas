@@ -93,7 +93,7 @@ PanelWindow {
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: SystemClock.Minutes
     }
 
     Item {

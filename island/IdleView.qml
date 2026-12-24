@@ -24,10 +24,18 @@ Item {
             radius: 4
             color: Power.low ? "#ff6b6b" : Theme.accent
             SequentialAnimation on opacity {
-                loops: Animation.Infinite
+                id: pulse
                 NumberAnimation { to: 0.35; duration: 1400; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1; duration: 1400; easing.type: Easing.InOutSine }
             }
+        }
+
+        // now and then instead of all the time: an endless animation keeps the graphics card awake
+        Timer {
+            interval: 30000
+            repeat: true
+            running: idle.visible && Theme.speed > 0 && !Energy.onBattery && !Energy.dark
+            onTriggered: pulse.restart()
         }
 
         Txt {
@@ -35,6 +43,15 @@ Item {
             text: idle.hovered ? clock.date.toLocaleString(Lang.locale, Lang.t.dateShort) + "   " + Qt.formatTime(clock.date, Config.timeFmt) : Qt.formatTime(clock.date, Config.timeFmt)
             size: 15
             weight: Font.DemiBold
+        }
+
+        Icon {
+            visible: (Updates.count > 0 || Updates.restart) && !idle.hovered
+            anchors.verticalCenter: parent.verticalCenter
+            text: Updates.restart ? "󰜉" : "󰚰"
+            size: 14
+            color: Theme.accent
+            hoverable: false
         }
     }
 }

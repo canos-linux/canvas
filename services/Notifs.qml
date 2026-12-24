@@ -37,6 +37,11 @@ Singleton {
         return make(app, title, body, {})
     }
 
+    // notification from Canvas itself; actions: [{ id, text, run }]
+    function addLocal(app, title, body, actions) {
+        return make(app, title, body, { actions: actions, local: true })
+    }
+
     function drop(uid) {
         const n = objects[uid]
         if (n) {
@@ -61,6 +66,14 @@ Singleton {
     }
 
     function invoke(uid, id) {
+        const own = history.find(e => e.uid === uid && e.local)
+        if (own) {
+            const act = own.actions.find(x => x.id === id)
+            remove(uid)
+            if (act) act.run()
+            IslandState.expandedScreen = ""
+            return
+        }
         const n = objects[uid]
         if (!n) return
         const a = n.actions.find(x => x.identifier === id)

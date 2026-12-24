@@ -68,6 +68,12 @@ Column {
             }
         }
         SettingRow {
+            title: Lang.t.weatherLocate
+            sub: Lang.t.weatherLocateSub
+            opacity: Config.opt.weatherCity === "" ? 1 : 0.4
+            Toggle { checked: Weather.locate; onToggled: v => Config.opt.weatherLocate = v ? "auto" : "off" }
+        }
+        SettingRow {
             title: Lang.t.wSystem
             sub: Lang.t.wSystemSub
             Toggle { checked: Config.opt.wSystem; onToggled: v => Config.opt.wSystem = v }

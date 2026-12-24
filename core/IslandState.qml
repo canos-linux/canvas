@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import "../services"
 
@@ -96,8 +97,49 @@ Singleton {
     onOverlayChanged: Sounds.play(overlay !== "" ? "open" : "close")
 
     // shutdown / restart / logout: Canvas fades out first, then the system takes over (Plymouth)
+    // While something must not be interrupted (Store, canos-update) it waits until that is done.
+    property string pendingPower: ""
+    property bool powerAsked: false
     function power(action) {
         if (powerAction !== "") return
+        closeAll()
+        pendingPower = action
+        powerAsked = true
+        guard.running = true
+    }
+
+    Process {
+        id: guard
+        command: ["busctl", "-j", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "ListInhibitors"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let who = ""
+                try {
+                    // [what, who, why, mode, uid, pid]
+                    const b = JSON.parse(text).data[0].find(i => i[3] === "block" && i[0].split(":").indexOf("shutdown") !== -1)
+                    if (b) who = b[1]
+                } catch (e) {}
+                const a = root.pendingPower
+                if (a === "") return
+                if (who === "") {
+                    root.pendingPower = ""
+                    root.powerNow(a)
+                    return
+                }
+                guardTimer.restart()
+                if (!root.powerAsked) return
+                root.powerAsked = false
+                root.show(Notifs.addLocal("CanOS", a === "off" ? Lang.t.waitOff : a === "reboot" ? Lang.t.waitReboot : Lang.t.waitLogout, Lang.t.waitWhat.arg(who), [{ id: "cancel", text: Lang.t.cancel, run: () => root.pendingPower = "" }]), true)
+            }
+        }
+    }
+    Timer {
+        id: guardTimer
+        interval: 3000
+        onTriggered: if (root.pendingPower !== "") guard.running = true
+    }
+
+    function powerNow(action) {
         closeAll()
         settingsOpen = false
         powerAction = action
@@ -144,8 +186,8 @@ Singleton {
         show(Notifs.add(app, title, body))
     }
 
-    function show(e) {
-        if ((Config.opt.dnd || Gaming.blocksNotifs || dndScheduled()) && !e.urgent) return
+    function show(e, always) {
+        if (always !== true && (Config.opt.dnd || Gaming.blocksNotifs || dndScheduled()) && !e.urgent) return
         Sounds.play("notif")
         notifEntry = e
         notifApp = e.app

@@ -112,9 +112,20 @@ LazyLoader {
                 id: heading
                 anchors.top: search.bottom
                 anchors.topMargin: 20
-                text: win.query.length >= 2 ? (Store.searching ? Lang.t.storeSearching : Lang.t.storeResults) : win.catNames[win.cat]
+                text: win.query.length >= 2 ? (Store.searching && Store.results.length === 0 ? Lang.t.storeSearching : Lang.t.storeResults) : win.catNames[win.cat]
                 size: 24
                 weight: Font.Bold
+            }
+
+            // apps from the welcome setup are installed in one go
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: heading.verticalCenter
+                visible: Store.busy === "batch"
+                spacing: 12
+                Spinner { visible: parent.visible; anchors.verticalCenter: parent.verticalCenter }
+                Txt { anchors.verticalCenter: parent.verticalCenter; text: Lang.t.stApps + ": " + Store.statusText; size: 13; color: Theme.accent }
+                PillButton { visible: Store.canCancel; text: Lang.t.cancel; onClicked: Store.cancel() }
             }
 
             Txt {
@@ -165,6 +176,26 @@ LazyLoader {
                             color: Theme.surface
 
                             Rectangle {
+                                visible: appCard.working && Store.progress >= 0
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: 20
+                                anchors.rightMargin: 20
+                                anchors.bottomMargin: 7
+                                height: 4
+                                radius: 2
+                                color: Theme.surfaceHigh
+                                Rectangle {
+                                    height: 4
+                                    radius: 2
+                                    width: parent.width * Math.max(0, Store.progress)
+                                    color: Theme.accent
+                                    Behavior on width { NumberAnimation { duration: Theme.dur(200) } }
+                                }
+                            }
+
+                            Rectangle {
                                 id: ic
                                 anchors.left: parent.left
                                 anchors.leftMargin: 16
@@ -195,8 +226,8 @@ LazyLoader {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
                                 Txt { width: parent.width; text: appCard.modelData.name; size: 15; weight: Font.DemiBold; elide: Text.ElideRight }
-                                Txt { width: parent.width; text: Store.desc(appCard.modelData); size: 12; color: Theme.subtext; elide: Text.ElideRight }
-                                Txt { text: appCard.modelData.flatpak ? "Flathub" : (appCard.modelData.repo || "CanOS / Arch"); size: 10; color: Theme.alpha(Theme.subtext, 0.7) }
+                                Txt { width: parent.width; text: appCard.working ? Store.statusText : Store.desc(appCard.modelData); size: 12; color: appCard.working ? Theme.accent : Theme.subtext; elide: Text.ElideRight }
+                                Txt { visible: !appCard.working; text: appCard.modelData.flatpak ? "Flathub" : (appCard.modelData.repo || "CanOS / Arch"); size: 10; color: Theme.alpha(Theme.subtext, 0.7) }
                             }
                             Row {
                                 id: btns
@@ -204,7 +235,13 @@ LazyLoader {
                                 anchors.rightMargin: 14
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 6
-                                Spinner { visible: appCard.working; anchors.verticalCenter: parent.verticalCenter }
+                                Spinner { visible: appCard.working && Store.progress < 0; anchors.verticalCenter: parent.verticalCenter }
+                                PillButton {
+                                    visible: appCard.working && Store.canCancel
+                                    width: 96
+                                    text: Lang.t.cancel
+                                    onClicked: Store.cancel()
+                                }
                                 Icon {
                                     visible: appCard.inst && !appCard.working && !appCard.queued
                                     anchors.verticalCenter: parent.verticalCenter
@@ -218,7 +255,7 @@ LazyLoader {
                                     width: 96
                                     text: appCard.queued ? Lang.t.storeQueued : appCard.inst ? Lang.t.storeOpen : Lang.t.storeGet
                                     primary: !appCard.inst
-                                    onClicked: appCard.inst ? Store.launch(appCard.modelData) : Store.install(appCard.modelData)
+                                    onClicked: appCard.queued ? Store.unqueue(appCard.modelData) : appCard.inst ? Store.launch(appCard.modelData) : Store.install(appCard.modelData)
                                 }
                             }
                         }

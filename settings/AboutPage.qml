@@ -2,14 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../core"
+import "../services"
 import "../ui"
 
 Column {
     id: page
     width: parent ? parent.width : 400
     property var info: ({})
-    property int updates: -1
-    property bool checking: false
 
     onVisibleChanged: if (visible && !info.os) query.running = true
     Component.onCompleted: if (visible) query.running = true
@@ -31,15 +30,6 @@ Column {
                 page.info = o
             }
         }
-    }
-
-    Process {
-        id: check
-        command: ["sh", "-c", "p=$(checkupdates 2>/dev/null); r=$?; [ $r = 0 ] || [ $r = 2 ] || { echo -2; exit; }; f=$(command -v flatpak >/dev/null && flatpak remote-ls --updates 2>/dev/null); printf '%s\\n%s\\n' \"$p\" \"$f\" | grep -c ."]
-        stdout: StdioCollector {
-            onStreamFinished: page.updates = parseInt(text) || 0
-        }
-        onExited: page.checking = false
     }
 
     Row {
@@ -124,32 +114,27 @@ Column {
         topPadding: 18
     }
     SettingRow {
-        title: page.checking ? Lang.t.updatesChecking : page.updates === -2 ? Lang.t.updatesFailed : page.updates < 0 ? Lang.t.updatesUnknown : page.updates === 0 ? Lang.t.updatesNone : Lang.t.updatesAvail.arg(page.updates)
-        sub: Lang.t.updatesSub
+        title: Updates.checking ? Lang.t.updatesChecking : Updates.count === -2 ? Lang.t.updatesFailed : Updates.count < 0 ? Lang.t.updatesUnknown : Updates.count === 0 ? Lang.t.updatesNone : Lang.t.updatesAvail.arg(Updates.count)
+        sub: Updates.restart ? Lang.t.restartNeeded : Lang.t.updatesSub
         Row {
             spacing: 8
             PillButton {
                 text: Lang.t.updatesCheck
-                busy: page.checking
-                onClicked: {
-                    page.checking = true
-                    check.running = true
-                }
+                busy: Updates.checking
+                onClicked: Updates.check(false)
             }
             PillButton {
                 text: Lang.t.updatesRun
-                primary: page.updates > 0
-                onClicked: Quickshell.execDetached(["env", "LANG=" + (Lang.code === "de" ? "de_AT.UTF-8" : "en_US.UTF-8"), "LANGUAGE=" + Lang.code, "LC_MESSAGES=", "LC_ALL=", "kitty", "--title", "CanOS Update", "-e", "canos-update"])
+                primary: Updates.count > 0
+                onClicked: Updates.run()
             }
         }
     }
 
-    Txt {
-        text: Lang.t.aboutShortcuts
-        size: 12
-        color: Theme.subtext
-        topPadding: 18
-        width: parent.width
-        wrapMode: Text.WordWrap
+    SettingRow {
+        visible: !Edition.priv
+        title: Lang.t.updateCheck
+        sub: Lang.t.updateCheckSub
+        Toggle { checked: Config.opt.updateCheck; onToggled: v => Config.opt.updateCheck = v }
     }
 }

@@ -14,6 +14,7 @@ Item {
             radius: 5
             color: "#ff5c5c"
             SequentialAnimation on opacity {
+                running: Recorder.active
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.3; duration: 700 }
                 NumberAnimation { to: 1; duration: 700 }
